@@ -3,8 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>德州扑克 · HTML5 Canvas & WebRTC 联机版</title>
-<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
+<title>祖安娱乐小游戏 · 德州扑克</title>
 <style>
   :root {
     --bg: #172433;
@@ -677,13 +676,99 @@
   .rank-item .r-name { font-weight: 700; color: var(--gold); }
   .rank-item .r-ex { color: var(--muted); font-size: 11px; font-family: ui-monospace, monospace; }
 
+  .round-pill {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: rgba(245, 211, 120, 0.14);
+    border: 1px solid rgba(245, 211, 120, 0.42);
+    color: var(--gold);
+    white-space: nowrap;
+  }
+  .match-picker {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 11px;
+  }
+  .match-picker .field {
+    flex: 1;
+    text-align: left;
+  }
+  .match-picker select {
+    padding: 6px 8px;
+    font-size: 12px;
+  }
+  .lb-list {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .lb-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 12px;
+    border-radius: 11px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border-soft);
+  }
+  .lb-row.top1 {
+    background: linear-gradient(90deg, rgba(245, 211, 120, 0.20), rgba(245, 211, 120, 0.05));
+    border-color: var(--gold);
+  }
+  .lb-left {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 13.5px;
+    font-weight: 700;
+  }
+  .lb-rank { width: 26px; text-align: center; font-size: 16px; }
+  .lb-right {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .lb-chips { font-size: 14px; font-weight: 800; color: var(--gold); }
+  .lb-delta { font-size: 11px; font-weight: 700; }
+  .lb-delta.pos { color: #3ce094; }
+  .lb-delta.neg { color: #f06c73; }
+  .lb-delta.zero { color: var(--muted); }
+
   @media (max-width: 640px) {
-    .topbar { padding: 0 8px; height: 48px; }
-    .brand-title { font-size: 13px; }
+    .topbar { padding: 0 6px; height: 44px; gap: 4px; }
+    .brand-badge { display: none; }
+    .brand-title { display: none; }
     .status-pill { display: none; }
-    .btn { padding: 6px 8px; font-size: 11px; }
-    .btn-row .act-btn { padding: 9px 6px; font-size: 12px; flex: 1 1 70px; }
-    .my-hand-banner { bottom: 6px; left: 8px; font-size: 11px; padding: 4px 8px; }
+    .round-pill { display: none; }
+    .top-actions { gap: 4px; }
+    .btn { padding: 5px 6px; font-size: 10.5px; border-radius: 7px; }
+    .action-bar { padding: 7px 8px calc(8px + env(safe-area-inset-bottom)); gap: 6px; }
+    .turn-info { font-size: 11px; }
+    .raise-row { flex-direction: column; align-items: stretch; gap: 6px; }
+    .raise-presets { width: 100%; justify-content: space-between; gap: 5px; }
+    .raise-presets .btn-sm { flex: 1; padding: 6px 4px; font-size: 11px; }
+    .slider-wrap { width: 100%; min-width: 0; gap: 8px; }
+    .raise-val { min-width: 58px; font-size: 12px; padding: 4px 6px; }
+    .btn-row { gap: 6px; }
+    .btn-row .act-btn {
+      padding: 12px 6px;
+      font-size: 13px;
+      flex: 1 1 0;
+      min-height: 44px;
+    }
+    .my-hand-banner {
+      bottom: 6px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 11px;
+      padding: 4px 10px;
+      white-space: nowrap;
+    }
+    .idle-card { padding: 16px 16px; }
+    .idle-card h2 { font-size: 17px; }
+    .idle-card p { font-size: 11.5px; margin-bottom: 10px; }
+    .legal-foot { font-size: 9.5px; }
   }
 </style>
 </head>
@@ -693,11 +778,12 @@
   <header class="topbar">
     <div class="brand">
       <div class="brand-badge">♠</div>
-      <div class="brand-title">德州扑克 · Canvas P2P</div>
+      <div class="brand-title">祖安娱乐小游戏</div>
       <div class="status-pill" id="modePill">
         <span class="status-dot solo" id="modeDot"></span>
         <span id="modeText">单机练习</span>
       </div>
+      <span class="round-pill" id="roundPill">5轮赛</span>
       <button class="btn btn-sm nick-pill" id="btnQuickProfile" title="修改昵称与头像">
         <span id="topAvatar">🦊</span>
         <span id="topNick">我</span>
@@ -725,7 +811,7 @@
     <!-- Idle quick-start overlay -->
     <div class="idle-overlay" id="idleOverlay">
       <div class="idle-card">
-        <h2>♠ 德州扑克 · 和风雀馆风</h2>
+        <h2>♠ 祖安娱乐小游戏</h2>
         <p>高帧率 HTML5 Canvas 圆角彩绘牌桌，内置 7 选 5 精确比牌引擎，支持单机 AI 对战与 WebRTC 点对点直连。</p>
         <div class="profile-picker">
           <label>选择你的昵称与头像</label>
@@ -734,6 +820,25 @@
             <button class="btn btn-sm" id="btnRandNick" type="button">🎲 随机</button>
           </div>
           <div class="avatar-row" id="idleAvatarRow"></div>
+        </div>
+        <div class="match-picker">
+          <div class="field">
+            <label>本场总轮次</label>
+            <select id="idleRounds">
+              <option value="5" selected>5 轮积分赛</option>
+              <option value="8">8 轮积分赛</option>
+              <option value="10">10 轮积分赛</option>
+              <option value="0">无限轮次</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>初始积分</label>
+            <select id="idleStack">
+              <option value="1000">1,000 分</option>
+              <option value="2000" selected>2,000 分</option>
+              <option value="5000">5,000 分</option>
+            </select>
+          </div>
         </div>
         <label class="disclaimer-check">
           <input type="checkbox" id="chkAgreeDisclaimer" />
@@ -795,10 +900,17 @@
         <input type="text" id="inputNickname" maxlength="12" value="我" placeholder="输入游戏昵称" />
       </div>
 
-      <!-- HOST TAB (Short Room Code via PeerJS) -->
+      <!-- HOST TAB (China-friendly MQTT-over-WSS 6-char room code) -->
       <div id="tabHost" class="tab-pane" style="display:flex; flex-direction:column; gap:10px;">
         <div class="hint-box">
-          点击「生成房间码」即可获得 <strong>6 位数字+大小写字母</strong> 房间码，发给异地好友输入即可自动完成 WebRTC 跨网直连（最多 6 人同桌）。
+          <strong>中国大陆跨网直连（WSS-MQTT 协议）：</strong>走 TCP/TLS 加密通道，无需翻墙、无惧 5G/4G/校园网对称 NAT 拦截，输入 <strong>6 位房间码</strong> 即可稳定同桌（最多 6 人）。
+        </div>
+        <div class="field">
+          <label>联机节点（房主与好友需选同一节点）</label>
+          <select id="selectRelayNode">
+            <option value="wss://broker.emqx.io:8084/mqtt" selected>EMQX 国内友好节点 (默认推荐)</option>
+            <option value="wss://broker.hivemq.com:8884/mqtt">HiveMQ 全球备用节点</option>
+          </select>
         </div>
         <div class="row">
           <button class="btn btn-emerald" id="btnHostStart">创建 / 刷新房间码</button>
@@ -829,7 +941,7 @@
       <!-- JOIN TAB (Short Room Code) -->
       <div id="tabJoin" class="tab-pane" style="display:none; flex-direction:column; gap:10px;">
         <div class="hint-box">
-          输入房主发来的 <strong>6 位房间码</strong>（数字 + 大小写字母，区分大小写），点击「立即加入」即可直连进房。
+          输入房主发来的 <strong>6 位房间码</strong>（数字 + 大小写字母，区分大小写），点击「立即加入」即可通过国内 WSS 通道直连进房。
         </div>
         <div class="field">
           <label>6 位房间码</label>
@@ -908,6 +1020,16 @@
         </div>
       </div>
       <div class="field">
+        <label>每场总轮次</label>
+        <select id="setTotalRounds">
+          <option value="5" selected>5 轮积分赛</option>
+          <option value="8">8 轮积分赛</option>
+          <option value="10">10 轮积分赛</option>
+          <option value="15">15 轮积分赛</option>
+          <option value="0">无限轮次 (自由练习)</option>
+        </select>
+      </div>
+      <div class="field">
         <label>单机 AI 对手数量</label>
         <select id="setBots">
           <option value="1">1 名对手 (单挑)</option>
@@ -925,7 +1047,7 @@
         </select>
       </div>
       <div class="hint-box">
-        <strong>跨网络穿透：</strong>已默认内置多路公共 STUN（Google / Cloudflare），不再提供仅局域网模式。若双方均为严格对称 NAT / 校园网 / 蜂窝网络导致直连失败，可填写下方可选 TURN 中继服务器。
+        <strong>中国大陆网络优化：</strong>联机默认采用 <strong>WSS-MQTT 加密通道</strong>（穿透率接近 100%，不依赖海外 PeerJS）。「手动 WebRTC 备用」已内置<strong>腾讯 QQ / 小米 / B站国内 STUN</strong>，如需自定义 TURN 可在下方选填。
       </div>
       <div class="field">
         <label>可选 TURN 中继地址（严格防火墙备用）</label>
@@ -957,6 +1079,23 @@
     </div>
     <div class="modal-body">
       <div class="log-list" id="logList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Match Over Leaderboard Modal -->
+<div class="modal-backdrop" id="modalMatchOver">
+  <div class="modal" style="max-width:440px;">
+    <div class="modal-header">
+      <h3 id="matchOverTitle">🏆 5 轮积分赛 · 终局结算</h3>
+      <button class="btn btn-sm" data-close="modalMatchOver">关闭</button>
+    </div>
+    <div class="modal-body">
+      <div class="hint-box" id="matchOverSummary">本场对局已结束，以下是最终积分排名：</div>
+      <div class="lb-list" id="matchOverList"></div>
+      <div class="row">
+        <button class="btn btn-gold" id="btnRestartMatch">再来一场 (重置积分)</button>
+      </div>
     </div>
   </div>
 </div>
@@ -1305,6 +1444,7 @@
     sb: 10,
     bb: 20,
     startStack: 2000,
+    totalRounds: 5,
     botCount: 3,
     deckStyle: 'classic',
     turnUrl: '',
@@ -1346,6 +1486,9 @@
       this.minRaise = 20;
       this.lastAggressorIdx = -1;
       this.handNumber = 0;
+      this.totalRounds = 5;
+      this.startStack = 2000;
+      this.matchOver = false;
       this.burnCount = 0;
       this.sb = 10;
       this.bb = 20;
@@ -1368,10 +1511,13 @@
       if (this.autoNextTimer) { clearTimeout(this.autoNextTimer); this.autoNextTimer = null; }
     }
 
-    setupSolo(nickname, botCount, startStack, sb) {
+    setupSolo(nickname, botCount, startStack, sb, totalRounds = 5) {
       this.clearTimers();
       this.sb = sb;
       this.bb = sb * 2;
+      this.startStack = startStack;
+      this.totalRounds = totalRounds;
+      this.matchOver = false;
       this.handNumber = 0;
       this.dealerIdx = -1;
       this.logs = [];
@@ -1419,10 +1565,13 @@
       this.startHand();
     }
 
-    setupMultiplayer(hostName, guests, startStack, sb) {
+    setupMultiplayer(hostName, guests, startStack, sb, totalRounds = 5) {
       this.clearTimers();
       this.sb = sb;
       this.bb = sb * 2;
+      this.startStack = startStack;
+      this.totalRounds = totalRounds;
+      this.matchOver = false;
       this.handNumber = 0;
       this.dealerIdx = -1;
       this.logs = [];
@@ -1489,13 +1638,19 @@
 
     startHand() {
       this.clearTimers();
-      // Auto-rebuy busted players in solo mode so play stays smooth
+      // Check if fixed-round match has completed
       const activeWithChips = this.players.filter(p => p.chips > 0 && p.connected);
-      if (activeWithChips.length < 2) {
+      if (this.totalRounds > 0 && (this.handNumber >= this.totalRounds || activeWithChips.length < 2)) {
+        this.matchOver = true;
+        this.sync();
+        return;
+      }
+      // In infinite mode, auto-rebuy busted players so play continues
+      if (this.totalRounds === 0 && activeWithChips.length < 2) {
         this.players.forEach(p => {
           if (p.chips <= 0) {
-            p.chips = settings.startStack;
-            this.log(`${p.name} 筹码补充至 ${settings.startStack}`);
+            p.chips = this.startStack;
+            this.log(`${p.name} 积分补充至 ${this.startStack}`);
           }
         });
       }
@@ -1676,6 +1831,12 @@
     }
 
     recomputeSidePots() {
+      const hasAllIn = this.players.some(p => !p.folded && p.allIn);
+      if (!hasAllIn) {
+        const eligible = this.players.filter(p => !p.folded);
+        this.sidePots = this.pot > 0 ? [{ amount: this.pot, eligible }] : [];
+        return;
+      }
       const levels = [...new Set(this.players.filter(p => p.totalBet > 0).map(p => p.totalBet))].sort((a, b) => a - b);
       let prev = 0;
       const pots = [];
@@ -1739,8 +1900,17 @@
       this.winningCardIds = new Set();
       this.log(`🏆 ${winner.name} 赢得底池 ${this.pot} (对手全部弃牌)`, 'win');
       this.turnIdx = -1;
+      this.checkMatchOver();
       this.emitEvent('win', { winners: this.winners });
       this.sync();
+    }
+
+    checkMatchOver() {
+      if (this.totalRounds <= 0) return;
+      const aliveChips = this.players.filter(p => p.chips > 0 && p.connected).length;
+      if (this.handNumber >= this.totalRounds || aliveChips < 2) {
+        this.matchOver = true;
+      }
     }
 
     nextStreet() {
@@ -1849,6 +2019,7 @@
       for (const w of this.winners) {
         this.log(`🏆 ${w.name} 凭借【${w.handName}】赢得 ${w.amount}`, 'win');
       }
+      this.checkMatchOver();
       this.emitEvent('win', { winners: this.winners });
       this.sync();
     }
@@ -1893,6 +2064,9 @@
       const revealShowdown = this.stage === 'SHOWDOWN' && !this.foldWin;
       return {
         handNumber: this.handNumber,
+        totalRounds: this.totalRounds,
+        startStack: this.startStack,
+        matchOver: this.matchOver,
         stage: this.stage,
         sb: this.sb,
         bb: this.bb,
@@ -1942,21 +2116,165 @@
   }
 
   /* =========================================================
-     5. Network & WebRTC Manager (PeerJS 6位房间码 + 手动备用)
+     5. China-Optimized Network Manager (Zero-Dep MQTT-WSS + 国内 STUN 备用)
      ========================================================= */
+  class MiniMqttWss {
+    constructor(url) {
+      this.url = url;
+      this.ws = null;
+      this.buf = new Uint8Array(0);
+      this.pid = 1;
+      this.pingTimer = null;
+      this.connected = false;
+      this.onOpen = null;
+      this.onMessage = null;
+      this.onClose = null;
+      this.onError = null;
+      this.enc = new TextEncoder();
+      this.dec = new TextDecoder();
+    }
+
+    static encodeVarLen(len) {
+      const out = [];
+      do {
+        let b = len % 128;
+        len = Math.floor(len / 128);
+        if (len > 0) b |= 0x80;
+        out.push(b);
+      } while (len > 0);
+      return out;
+    }
+
+    encodeStr(str) {
+      const bytes = this.enc.encode(str);
+      const out = new Uint8Array(2 + bytes.length);
+      out[0] = (bytes.length >> 8) & 0xff;
+      out[1] = bytes.length & 0xff;
+      out.set(bytes, 2);
+      return out;
+    }
+
+    concat(...arrs) {
+      let total = 0;
+      for (const a of arrs) total += a.length;
+      const out = new Uint8Array(total);
+      let off = 0;
+      for (const a of arrs) { out.set(a, off); off += a.length; }
+      return out;
+    }
+
+    connect(clientId) {
+      this.ws = new WebSocket(this.url, 'mqtt');
+      this.ws.binaryType = 'arraybuffer';
+      this.ws.onopen = () => {
+        // MQTT 3.1.1 CONNECT packet
+        const vh = new Uint8Array([0x00, 0x04, 0x4d, 0x51, 0x54, 0x54, 0x04, 0x02, 0x00, 0x3c]);
+        const cid = this.encodeStr(clientId);
+        const rem = MiniMqttWss.encodeVarLen(vh.length + cid.length);
+        const pkt = this.concat(new Uint8Array([0x10]), new Uint8Array(rem), vh, cid);
+        this.ws.send(pkt);
+      };
+      this.ws.onmessage = (ev) => {
+        const chunk = new Uint8Array(ev.data);
+        this.buf = this.concat(this.buf, chunk);
+        this.drain();
+      };
+      this.ws.onerror = () => {
+        if (this.onError) this.onError();
+      };
+      this.ws.onclose = () => {
+        this.connected = false;
+        if (this.pingTimer) { clearInterval(this.pingTimer); this.pingTimer = null; }
+        if (this.onClose) this.onClose();
+      };
+    }
+
+    drain() {
+      while (this.buf.length >= 2) {
+        const header = this.buf[0];
+        let mult = 1, remLen = 0, pos = 1, completeLen = false;
+        while (pos < this.buf.length) {
+          const b = this.buf[pos++];
+          remLen += (b & 0x7f) * mult;
+          mult *= 128;
+          if ((b & 0x80) === 0) { completeLen = true; break; }
+          if (pos > 5) return;
+        }
+        if (!completeLen || this.buf.length < pos + remLen) return;
+        const body = this.buf.slice(pos, pos + remLen);
+        this.buf = this.buf.slice(pos + remLen);
+
+        const type = header & 0xf0;
+        if (type === 0x20) { // CONNACK
+          if (body.length >= 2 && body[1] === 0x00) {
+            this.connected = true;
+            this.pingTimer = setInterval(() => {
+              if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+                this.ws.send(new Uint8Array([0xc0, 0x00])); // PINGREQ
+              }
+            }, 25000);
+            if (this.onOpen) this.onOpen();
+          } else {
+            if (this.onError) this.onError();
+          }
+        } else if (type === 0x30) { // PUBLISH
+          const qos = (header >> 1) & 0x03;
+          if (body.length < 2) continue;
+          const tLen = (body[0] << 8) | body[1];
+          const topic = this.dec.decode(body.slice(2, 2 + tLen));
+          const payloadOff = 2 + tLen + (qos > 0 ? 2 : 0);
+          const payloadStr = this.dec.decode(body.slice(payloadOff));
+          if (this.onMessage) this.onMessage(topic, payloadStr);
+        }
+      }
+    }
+
+    subscribe(topic) {
+      if (!this.ws || this.ws.readyState !== WebSocket.OPEN) return;
+      const id = (this.pid++) & 0xffff || 1;
+      const vh = new Uint8Array([(id >> 8) & 0xff, id & 0xff]);
+      const tf = this.encodeStr(topic);
+      const qos = new Uint8Array([0x00]);
+      const rem = MiniMqttWss.encodeVarLen(vh.length + tf.length + 1);
+      const pkt = this.concat(new Uint8Array([0x82]), new Uint8Array(rem), vh, tf, qos);
+      this.ws.send(pkt);
+    }
+
+    publish(topic, obj) {
+      if (!this.ws || this.ws.readyState !== WebSocket.OPEN) return;
+      const tBytes = this.encodeStr(topic);
+      const pBytes = this.enc.encode(typeof obj === 'string' ? obj : JSON.stringify(obj));
+      const rem = MiniMqttWss.encodeVarLen(tBytes.length + pBytes.length);
+      const pkt = this.concat(new Uint8Array([0x30]), new Uint8Array(rem), tBytes, pBytes);
+      this.ws.send(pkt);
+    }
+
+    close() {
+      if (this.pingTimer) { clearInterval(this.pingTimer); this.pingTimer = null; }
+      if (this.ws) {
+        try {
+          if (this.ws.readyState === WebSocket.OPEN) this.ws.send(new Uint8Array([0xe0, 0x00]));
+          this.ws.close();
+        } catch {}
+        this.ws = null;
+      }
+      this.connected = false;
+    }
+  }
+
   let netMode = 'solo'; // 'solo' | 'host' | 'guest'
   let localId = 'local';
-  const peers = new Map(); // id -> { conn?, pc?, dc?, name, avatar, status }
-  let hostPeer = null;
+  const peers = new Map(); // id -> { transport: 'mqtt'|'rtc', pc?, dc?, name, avatar, status }
+  let mqttClient = null;
   let hostRoomCode = '';
-  let guestPeer = null;
-  let guestConn = null;
+  let guestRoomCode = '';
+  let guestJoinRetryTimer = null;
+  let guestConnectedFlag = false;
   let guestPC = null;
   let guestDC = null;
   let pendingHostPC = null;
 
-  const ROOM_PREFIX = 'thp2p-';
-  // Digits + Uppercase + Lowercase (excluding confusing 0/O/1/l/I)
+  const TOPIC_ROOT = 'thcn26/r/';
   const CODE_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz';
 
   function generateRoomCode(len = 6) {
@@ -1964,17 +2282,16 @@
     const arr = new Uint32Array(len);
     if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(arr);
     else for (let i = 0; i < len; i++) arr[i] = Math.floor(Math.random() * 1e9);
-    for (let i = 0; i < len; i++) {
-      out += CODE_ALPHABET[arr[i] % CODE_ALPHABET.length];
-    }
+    for (let i = 0; i < len; i++) out += CODE_ALPHABET[arr[i] % CODE_ALPHABET.length];
     return out;
   }
 
+  // China Mainland Domestic STUN servers (Tencent QQ, Xiaomi, Bilibili) + optional TURN
   function rtcConfig() {
     const iceServers = [
-      { urls: 'stun:stun.l.google.com:19302' },
-      { urls: 'stun:stun1.l.google.com:19302' },
-      { urls: 'stun:stun.cloudflare.com:3478' }
+      { urls: 'stun:stun.qq.com:3478' },
+      { urls: 'stun:stun.miwifi.com:3478' },
+      { urls: 'stun:stun.chat.bilibili.com:3478' }
     ];
     if (settings.turnUrl && settings.turnUrl.trim()) {
       const turn = { urls: settings.turnUrl.trim() };
@@ -2008,26 +2325,33 @@
   }
 
   function isPeerOpen(info) {
-    if (info.conn && info.conn.open) return true;
+    if (info.transport === 'mqtt') return info.status === 'connected' && mqttClient && mqttClient.connected;
     if (info.dc && info.dc.readyState === 'open') return true;
     return false;
   }
 
-  function sendToPeer(info, payload) {
+  function sendToPeer(id, info, payload) {
     try {
-      if (info.conn && info.conn.open) info.conn.send(payload);
-      else if (info.dc && info.dc.readyState === 'open') info.dc.send(JSON.stringify(payload));
+      if (info.transport === 'mqtt' && mqttClient && mqttClient.connected) {
+        mqttClient.publish(`${TOPIC_ROOT}${hostRoomCode}/p/${id}`, payload);
+      } else if (info.dc && info.dc.readyState === 'open') {
+        info.dc.send(JSON.stringify(payload));
+      }
     } catch {}
   }
 
   function isGuestConnected() {
-    return Boolean((guestConn && guestConn.open) || (guestDC && guestDC.readyState === 'open'));
+    if (guestConnectedFlag && mqttClient && mqttClient.connected) return true;
+    return Boolean(guestDC && guestDC.readyState === 'open');
   }
 
   function sendToHost(payload) {
     try {
-      if (guestConn && guestConn.open) guestConn.send(payload);
-      else if (guestDC && guestDC.readyState === 'open') guestDC.send(JSON.stringify(payload));
+      if (mqttClient && mqttClient.connected && guestRoomCode) {
+        mqttClient.publish(`${TOPIC_ROOT}${guestRoomCode}/h`, { ...payload, from: localId });
+      } else if (guestDC && guestDC.readyState === 'open') {
+        guestDC.send(JSON.stringify(payload));
+      }
     } catch {}
   }
 
@@ -2038,7 +2362,7 @@
       dot.className = 'status-dot solo';
       txt.textContent = '单机练习';
     } else if (netMode === 'host') {
-      dot.className = 'status-dot online';
+      dot.className = (mqttClient && mqttClient.connected) || [...peers.values()].some(isPeerOpen) ? 'status-dot online' : 'status-dot';
       const cnt = [...peers.values()].filter(isPeerOpen).length;
       txt.textContent = hostRoomCode ? `房主 ${hostRoomCode} (${cnt + 1}人)` : `房主 (${cnt + 1}人)`;
     } else {
@@ -2061,7 +2385,7 @@
       item.className = 'peer-item';
       const open = isPeerOpen(info);
       const badgeCls = open ? 'peer-badge' : 'peer-badge pending';
-      const badgeTxt = open ? '已直连' : '连接中';
+      const badgeTxt = open ? '已连入' : '连接中';
       item.innerHTML = `<span>${info.avatar || '🐱'} ${info.name || id}</span><span class="${badgeCls}">${badgeTxt}</span>`;
       list.appendChild(item);
     }
@@ -2070,24 +2394,44 @@
   function handleHostIncomingMessage(id, msg) {
     if (!msg || typeof msg !== 'object') return;
     if (msg.type === 'hello') {
-      const p = peers.get(id);
-      if (p) {
-        p.name = String(msg.name || '玩家').slice(0, 12);
-        p.avatar = String(msg.avatar || '🐱').slice(0, 4);
+      let info = peers.get(id);
+      if (!info) {
+        if ([...peers.values()].filter(isPeerOpen).length >= 5) return;
+        info = { transport: 'mqtt', name: '好友', avatar: '🐱', status: 'connected' };
+        peers.set(id, info);
       }
+      info.status = 'connected';
+      info.name = String(msg.name || '玩家').slice(0, 12);
+      info.avatar = String(msg.avatar || '🐱').slice(0, 4);
       updateModeBadge();
-      showToast(`${p ? p.name : '好友'} 已加入房间！`);
+      sendToPeer(id, info, { type: 'welcome', id, hostName: settings.nickname });
+      if (engine.stage !== 'IDLE') {
+        sendToPeer(id, info, { type: 'state', state: engine.buildPublicState(id) });
+      }
+      showToast(`${info.name} 已加入房间！`);
     } else if (msg.type === 'action') {
       engine.applyAction(id, msg.action, msg.amount);
     } else if (msg.type === 'reveal') {
       engine.revealCards(id);
+    } else if (msg.type === 'bye') {
+      const p = peers.get(id);
+      if (p) p.status = 'disconnected';
+      const ep = engine.players.find(x => x.id === id);
+      if (ep) ep.connected = false;
+      updateModeBadge();
+      if (engine.stage !== 'IDLE') engine.sync();
     }
   }
 
   function handleGuestIncomingMessage(msg) {
     if (!msg || typeof msg !== 'object') return;
     if (msg.type === 'welcome') {
-      localId = msg.id;
+      if (guestJoinRetryTimer) { clearInterval(guestJoinRetryTimer); guestJoinRetryTimer = null; }
+      guestConnectedFlag = true;
+      localId = msg.id || localId;
+      $('guestConnStatus').textContent = `连接状态：✅ 已连入房主「${msg.hostName || '房主'}」的房间 ${guestRoomCode}，等待开局！`;
+      updateModeBadge();
+      showToast(`已成功连入房间 ${guestRoomCode}`);
     } else if (msg.type === 'state') {
       applyViewState(msg.state);
       $('idleOverlay').style.display = 'none';
@@ -2104,27 +2448,27 @@
     if (netMode !== 'host') return;
     for (const [id, info] of peers.entries()) {
       if (isPeerOpen(info)) {
-        sendToPeer(info, { type: 'state', state: engine.buildPublicState(id) });
+        sendToPeer(id, info, { type: 'state', state: engine.buildPublicState(id) });
       }
     }
   }
 
   function broadcastHostFx(fx, detail) {
     if (netMode !== 'host') return;
-    for (const info of peers.values()) {
-      if (isPeerOpen(info)) sendToPeer(info, { type: 'fx', fx, detail });
+    for (const [id, info] of peers.entries()) {
+      if (isPeerOpen(info)) sendToPeer(id, info, { type: 'fx', fx, detail });
     }
   }
 
-  // ---- Primary: PeerJS Short 6-char Alphanumeric Room Code ----
+  // ---- Primary: China-Optimized WSS-MQTT 6-char Room ----
+  function getRelayUrl() {
+    const sel = $('selectRelayNode');
+    return sel ? sel.value : 'wss://broker.emqx.io:8084/mqtt';
+  }
+
   function hostCreateShortRoom() {
-    if (typeof window.Peer === 'undefined') {
-      showToast('信令库未加载，请切换到「手动备用」标签页');
-      $('hostRoomWrap').style.display = 'flex';
-      $('hostPeerStatus').textContent = '状态：当前网络无法加载 PeerJS，请使用「手动备用」联机。';
-      return;
-    }
-    if (hostPeer) { try { hostPeer.destroy(); } catch {} hostPeer = null; }
+    if (mqttClient) { mqttClient.close(); mqttClient = null; }
+    if (guestJoinRetryTimer) { clearInterval(guestJoinRetryTimer); guestJoinRetryTimer = null; }
     peers.clear();
     netMode = 'host';
     localId = 'host';
@@ -2132,56 +2476,36 @@
 
     $('hostRoomWrap').style.display = 'flex';
     $('hostRoomCode').textContent = hostRoomCode;
-    $('hostPeerStatus').textContent = '状态：正在创建跨网房间…';
+    $('hostPeerStatus').textContent = '状态：正在连接国内 WSS 联机节点…';
     updateModeBadge();
 
+    const url = getRelayUrl();
+    const client = new MiniMqttWss(url);
+    mqttClient = client;
+
+    client.onOpen = () => {
+      client.subscribe(`${TOPIC_ROOT}${hostRoomCode}/h`);
+      $('hostPeerStatus').textContent = `状态：✅ 房间 ${hostRoomCode} 已就绪！把 6 位码或直达链接发给微信/QQ 好友即可加入。`;
+      updateModeBadge();
+      showToast(`房间 ${hostRoomCode} 已创建`);
+    };
+    client.onMessage = (topic, raw) => {
+      try {
+        const msg = JSON.parse(raw);
+        if (msg && msg.from) handleHostIncomingMessage(String(msg.from), msg);
+      } catch {}
+    };
+    client.onError = () => {
+      $('hostPeerStatus').textContent = '状态：当前节点连接失败，请切换上方备用节点再点「创建 / 刷新房间码」。';
+      updateModeBadge();
+    };
+    client.onClose = () => {
+      updateModeBadge();
+    };
     try {
-      const peer = new window.Peer(ROOM_PREFIX + hostRoomCode, { config: rtcConfig() });
-      hostPeer = peer;
-
-      peer.on('open', () => {
-        $('hostPeerStatus').textContent = `状态：✅ 房间 ${hostRoomCode} 已就绪！把 6 位码发给好友即可直接连入。`;
-        updateModeBadge();
-        showToast(`房间 ${hostRoomCode} 已创建`);
-      });
-
-      peer.on('connection', (conn) => {
-        if ([...peers.values()].filter(isPeerOpen).length >= 5) {
-          conn.on('open', () => conn.close());
-          return;
-        }
-        const id = 'p_' + Math.random().toString(36).slice(2, 7);
-        const info = { conn, name: '好友连接中…', avatar: '🐱', status: 'pending' };
-        peers.set(id, info);
-        updateModeBadge();
-
-        conn.on('open', () => {
-          info.status = 'connected';
-          updateModeBadge();
-          sendToPeer(info, { type: 'welcome', id });
-          if (engine.stage !== 'IDLE') {
-            sendToPeer(info, { type: 'state', state: engine.buildPublicState(id) });
-          }
-        });
-        conn.on('data', (data) => handleHostIncomingMessage(id, data));
-        conn.on('close', () => {
-          info.status = 'disconnected';
-          const ep = engine.players.find(x => x.id === id);
-          if (ep) ep.connected = false;
-          updateModeBadge();
-          if (engine.stage !== 'IDLE') engine.sync();
-        });
-      });
-
-      peer.on('error', (err) => {
-        if (err && err.type === 'unavailable-id') {
-          hostCreateShortRoom();
-          return;
-        }
-        $('hostPeerStatus').textContent = '状态：连接信令服务受阻，可重试或改用「手动备用」直连。';
-      });
+      client.connect('thh_' + hostRoomCode + '_' + Math.random().toString(36).slice(2, 6));
     } catch {
-      $('hostPeerStatus').textContent = '状态：当前环境受限，请改用「手动备用」直连。';
+      $('hostPeerStatus').textContent = '状态：无法建立 WSS 连接，请切换节点或使用「手动备用」。';
     }
   }
 
@@ -2191,60 +2515,78 @@
       showToast('请输入完整的 6 位房间码');
       return;
     }
-    if (typeof window.Peer === 'undefined') {
-      showToast('信令库未加载，请切换到「手动备用」');
-      return;
-    }
-    if (guestPeer) { try { guestPeer.destroy(); } catch {} guestPeer = null; }
-    guestConn = null;
+    if (mqttClient) { mqttClient.close(); mqttClient = null; }
+    if (guestJoinRetryTimer) { clearInterval(guestJoinRetryTimer); guestJoinRetryTimer = null; }
+    guestConnectedFlag = false;
     netMode = 'guest';
-    $('guestConnStatus').textContent = `连接状态：正在连接房间 ${code}…`;
+    guestRoomCode = code;
+    localId = 'p_' + Math.random().toString(36).slice(2, 8);
+
+    $('guestConnStatus').textContent = `连接状态：正在连接国内 WSS 节点并寻找房间 ${code}…`;
     $('btnLeaveRoom').style.display = 'inline-flex';
     updateModeBadge();
 
+    const url = getRelayUrl();
+    const client = new MiniMqttWss(url);
+    mqttClient = client;
+
+    client.onOpen = () => {
+      client.subscribe(`${TOPIC_ROOT}${code}/p/${localId}`);
+      const sendHello = () => {
+        if (!guestConnectedFlag && client.connected) {
+          client.publish(`${TOPIC_ROOT}${code}/h`, {
+            type: 'hello',
+            from: localId,
+            name: settings.nickname,
+            avatar: settings.avatar
+          });
+        }
+      };
+      sendHello();
+      let tries = 0;
+      guestJoinRetryTimer = setInterval(() => {
+        tries++;
+        if (guestConnectedFlag || tries > 6) {
+          clearInterval(guestJoinRetryTimer);
+          guestJoinRetryTimer = null;
+          if (!guestConnectedFlag) {
+            $('guestConnStatus').textContent = `连接状态：未收到房主回应，请核对房间码 ${code} 大小写并确认房主在线且使用同一联机节点。`;
+          }
+          return;
+        }
+        sendHello();
+      }, 1500);
+    };
+    client.onMessage = (topic, raw) => {
+      try {
+        handleGuestIncomingMessage(JSON.parse(raw));
+      } catch {}
+    };
+    client.onError = () => {
+      $('guestConnStatus').textContent = '连接状态：节点连接失败，请到「创建房间」切换联机节点后重试。';
+      updateModeBadge();
+    };
+    client.onClose = () => {
+      if (guestConnectedFlag) showToast('与房间连接已断开');
+      guestConnectedFlag = false;
+      updateModeBadge();
+    };
     try {
-      const peer = new window.Peer(undefined, { config: rtcConfig() });
-      guestPeer = peer;
-      peer.on('open', () => {
-        const conn = peer.connect(ROOM_PREFIX + code, { reliable: true });
-        guestConn = conn;
-        conn.on('open', () => {
-          $('guestConnStatus').textContent = `连接状态：✅ 已连入房间 ${code}，等待房主开局！`;
-          sendToHost({ type: 'hello', name: settings.nickname, avatar: settings.avatar });
-          updateModeBadge();
-          showToast(`已成功连入房间 ${code}`);
-        });
-        conn.on('data', (data) => handleGuestIncomingMessage(data));
-        conn.on('close', () => {
-          $('guestConnStatus').textContent = '连接状态：已断开连接';
-          updateModeBadge();
-          showToast('与房主连接已断开');
-        });
-        conn.on('error', () => {
-          $('guestConnStatus').textContent = '连接状态：连接失败，请核对房间码大小写或检查网络。';
-        });
-      });
-      peer.on('error', (err) => {
-        const msg = err && err.type === 'peer-unavailable'
-          ? `未找到房间 ${code}（请核对大小写并确认房主在线）`
-          : '连接信令失败，请稍后重试或使用「手动备用」';
-        $('guestConnStatus').textContent = '连接状态：' + msg;
-        showToast(msg);
-      });
+      client.connect('thg_' + localId + '_' + Math.random().toString(36).slice(2, 5));
     } catch {
-      $('guestConnStatus').textContent = '连接状态：当前环境受限，请使用「手动备用」';
+      $('guestConnStatus').textContent = '连接状态：无法建立 WSS 连接，请改用「手动备用」。';
     }
   }
 
-  // ---- Fallback: Manual SDP WebRTC ----
+  // ---- Fallback: Manual SDP WebRTC with China Domestic STUN ----
   function setupManualHostChannel(id, dc) {
     dc.onopen = () => {
       const p = peers.get(id);
       if (p) p.status = 'connected';
       updateModeBadge();
       showToast('好友已通过手动握手连入！');
-      sendToPeer(p, { type: 'welcome', id });
-      if (engine.stage !== 'IDLE') sendToPeer(p, { type: 'state', state: engine.buildPublicState(id) });
+      sendToPeer(id, p, { type: 'welcome', id, hostName: settings.nickname });
+      if (engine.stage !== 'IDLE') sendToPeer(id, p, { type: 'state', state: engine.buildPublicState(id) });
     };
     dc.onclose = () => {
       const p = peers.get(id);
@@ -2262,7 +2604,7 @@
     const id = 'm_' + Math.random().toString(36).slice(2, 7);
     const pc = new RTCPeerConnection(rtcConfig());
     const dc = pc.createDataChannel('poker');
-    peers.set(id, { pc, dc, name: '手动连接玩家', avatar: '🐱', status: 'pending' });
+    peers.set(id, { transport: 'rtc', pc, dc, name: '手动连接玩家', avatar: '🐱', status: 'pending' });
     setupManualHostChannel(id, dc);
     pendingHostPC = pc;
     updateModeBadge();
@@ -2270,7 +2612,7 @@
     await pc.setLocalDescription(offer);
     await waitForIceComplete(pc);
     $('txtManualCodeA').value = encodeSignal({ id, sdp: pc.localDescription });
-    showToast('手动握手码已生成');
+    showToast('手动握手码已生成（国内 STUN）');
   }
 
   async function hostAcceptAnswer(raw) {
@@ -2372,7 +2714,11 @@
     const stageLabel = {
       PREFLOP: '翻牌前', FLOP: '翻牌圈', TURN: '转牌圈', RIVER: '河牌圈', SHOWDOWN: '摊牌结算'
     }[viewState.stage] || viewState.stage;
-    $('blindsInfo').textContent = `第 ${viewState.handNumber} 局 · ${stageLabel} · 底池 ${viewState.pot}`;
+    const roundStr = viewState.totalRounds > 0
+      ? `第 ${viewState.handNumber}/${viewState.totalRounds} 轮`
+      : `第 ${viewState.handNumber} 轮`;
+    $('roundPill').textContent = roundStr;
+    $('blindsInfo').textContent = `${roundStr} · ${stageLabel} · 底池 ${viewState.pot}`;
 
     const myIdx = viewState.players.findIndex(p => p.id === localId);
     const me = myIdx >= 0 ? viewState.players[myIdx] : null;
@@ -2397,7 +2743,17 @@
       $('raiseRow').style.display = 'none';
       const iWonByFold = Boolean(viewState.foldWin && viewState.winners.some(w => w.id === localId));
       $('btnShowCards').style.display = iWonByFold ? 'inline-flex' : 'none';
-      $('btnNextHand').style.display = (netMode !== 'guest') ? 'inline-flex' : 'none';
+      if (viewState.matchOver) {
+        $('btnNextHand').textContent = '查看本场排名 🏆';
+        $('btnNextHand').style.display = 'inline-flex';
+        if (lastMatchOverShownHand !== viewState.handNumber) {
+          lastMatchOverShownHand = viewState.handNumber;
+          setTimeout(() => showMatchOverModal(), 950);
+        }
+      } else {
+        $('btnNextHand').textContent = '下一轮 (N)';
+        $('btnNextHand').style.display = (netMode !== 'guest') ? 'inline-flex' : 'none';
+      }
       return;
     }
 
@@ -2511,13 +2867,46 @@
     }
   }
 
-  // Normalized seat offsets around the rounded-rectangle anime table
+  let lastMatchOverShownHand = -1;
+
+  function isPortraitMode() {
+    return H > W * 1.05 || W < 540;
+  }
+
+  function getTableGeom() {
+    const portrait = isPortraitMode();
+    if (portrait) {
+      const tw = Math.max(240, W * 0.84);
+      const th = Math.max(240, Math.min(H * 0.66, W * 1.38));
+      const tx = (W - tw) / 2;
+      const ty = H * 0.46 - th / 2;
+      const corner = Math.min(tw, th) * 0.26;
+      return { portrait: true, tw, th, tx, ty, cx: W * 0.5, cy: ty + th / 2, corner };
+    }
+    const tw = Math.min(W * 0.84, H * 1.48);
+    const th = Math.min(H * 0.72, W * 0.52);
+    const tx = (W - tw) / 2;
+    const ty = H * 0.485 - th / 2;
+    const corner = Math.min(tw, th) * 0.22;
+    return { portrait: false, tw, th, tx, ty, cx: W * 0.5, cy: ty + th / 2, corner };
+  }
+
+  // Landscape seat coordinates
   const SEAT_LAYOUTS = {
-    2: [[0.5, 0.83], [0.5, 0.16]],
-    3: [[0.5, 0.83], [0.16, 0.27], [0.84, 0.27]],
-    4: [[0.5, 0.83], [0.12, 0.49], [0.5, 0.15], [0.88, 0.49]],
-    5: [[0.5, 0.83], [0.12, 0.62], [0.22, 0.17], [0.78, 0.17], [0.88, 0.62]],
-    6: [[0.5, 0.83], [0.12, 0.66], [0.14, 0.22], [0.5, 0.14], [0.86, 0.22], [0.88, 0.66]]
+    2: [[0.5, 0.84], [0.5, 0.15]],
+    3: [[0.5, 0.84], [0.16, 0.26], [0.84, 0.26]],
+    4: [[0.5, 0.84], [0.12, 0.49], [0.5, 0.14], [0.88, 0.49]],
+    5: [[0.5, 0.84], [0.12, 0.62], [0.22, 0.16], [0.78, 0.16], [0.88, 0.62]],
+    6: [[0.5, 0.84], [0.12, 0.66], [0.14, 0.21], [0.5, 0.13], [0.86, 0.21], [0.88, 0.66]]
+  };
+
+  // Dedicated 6-inch portrait phone seat coordinates (zero overlap with center board)
+  const PORTRAIT_SEAT_LAYOUTS = {
+    2: [[0.50, 0.87], [0.50, 0.11]],
+    3: [[0.50, 0.87], [0.22, 0.17], [0.78, 0.17]],
+    4: [[0.50, 0.87], [0.18, 0.27], [0.50, 0.11], [0.82, 0.27]],
+    5: [[0.50, 0.87], [0.18, 0.66], [0.20, 0.19], [0.80, 0.19], [0.82, 0.66]],
+    6: [[0.50, 0.87], [0.18, 0.66], [0.18, 0.24], [0.50, 0.10], [0.82, 0.24], [0.82, 0.66]]
   };
 
   function traceRoundedRect(target, x, y, w, h, r) {
@@ -2617,14 +3006,9 @@
       tc.fill();
     }
 
-    // 2. Rounded anime / Mahjong Soul style card table geometry
-    const tw = Math.min(W * 0.84, H * 1.48);
-    const th = Math.min(H * 0.72, W * 0.52);
-    const tx = (W - tw) / 2;
-    const ty = H * 0.485 - th / 2;
-    const corner = Math.min(tw, th) * 0.22;
-    const cx = W * 0.5;
-    const cy = ty + th / 2;
+    // 2. Rounded anime / Mahjong Soul style card table geometry (responsive portrait & landscape)
+    const g = getTableGeom();
+    const { tw, th, tx, ty, cx, cy, corner } = g;
 
     // Flat crisp drop shadow beneath the table (no slow blur!)
     traceRoundedRect(tc, tx - 14, ty - 2, tw + 28, th + 28, corner + 18);
@@ -2731,7 +3115,7 @@
     tc.textBaseline = 'middle';
     tc.font = `700 ${Math.max(11, Math.round(tw * 0.019))}px sans-serif`;
     tc.fillStyle = 'rgba(255, 245, 210, 0.22)';
-    tc.fillText("TEXAS HOLD'EM · 德州扑克", cx, ty + th - 30);
+    tc.fillText("ZAUN CLUB · 祖安娱乐小游戏", cx, ty + th - 30);
   }
 
   function resizeCanvas() {
@@ -2748,7 +3132,8 @@
   window.addEventListener('resize', resizeCanvas);
 
   function getSeatPos(visualIdx, total) {
-    const layout = SEAT_LAYOUTS[total] || SEAT_LAYOUTS[6];
+    const map = isPortraitMode() ? PORTRAIT_SEAT_LAYOUTS : SEAT_LAYOUTS;
+    const layout = map[total] || map[6];
     const pt = layout[visualIdx % layout.length];
     return { x: pt[0] * W, y: pt[1] * H };
   }
@@ -2873,57 +3258,65 @@
       ctx.drawImage(tableCache, 0, 0, W, H);
     }
 
-    // 2. Dynamic cards, chips & seats
+    // 2. Dynamic cards, chips & seats (Responsive Portrait 6-inch & Landscape)
     if (viewState && viewState.players && viewState.players.length) {
-      const tw = Math.min(W * 0.84, H * 1.48);
-      const th = Math.min(H * 0.72, W * 0.52);
-      const cx = W * 0.5;
-      const cy = H * 0.485;
+      const g = getTableGeom();
+      const { portrait, tw, th, tx, ty, cx, cy } = g;
 
-      const cardW = Math.max(40, Math.min(64, tw * 0.092));
+      // Community card sizing: fits cleanly inside vertical or horizontal table
+      const cardW = portrait
+        ? Math.max(36, Math.min(54, (tw - 42) / 5.4))
+        : Math.max(42, Math.min(64, tw * 0.092));
       const cardH = cardW * 1.4;
-      const gap = Math.max(6, cardW * 0.14);
+      const gap = Math.max(4, cardW * 0.12);
       const totalBoardW = cardW * 5 + gap * 4;
       const startX = cx - totalBoardW / 2;
-      const boardY = cy - cardH * 0.44;
+      const boardY = portrait ? (cy - cardH * 0.45) : (cy - cardH * 0.44);
 
-      // Pot & Side Pots display
+      // Pot & Side Pots pill cleanly above community cards
       if (viewState.pot > 0) {
-        const py = boardY - 34;
+        const py = boardY - 32;
         const hasSides = viewState.sidePots && viewState.sidePots.length > 1;
         const potText = hasSides
-          ? `主池 ${viewState.sidePots[0]} · 边池 ${viewState.sidePots.slice(1).join(' / ')}`
+          ? `主池 ${viewState.sidePots[0]} · 边池 ${viewState.sidePots.slice(1).join('/')}`
           : `底池: ${viewState.pot}`;
-        ctx.font = '700 12px sans-serif';
-        const pillW = Math.max(120, ctx.measureText(potText).width + 28);
-        drawRoundedRect(cx - pillW / 2, py, pillW, 24, 12);
+        ctx.font = portrait ? '700 11px sans-serif' : '700 12px sans-serif';
+        const pillW = Math.max(106, Math.min(tw - 24, ctx.measureText(potText).width + 24));
+        drawRoundedRect(cx - pillW / 2, py, pillW, 23, 11.5);
         ctx.fillStyle = 'rgba(18, 28, 40, 0.88)';
         ctx.fill();
-        ctx.lineWidth = 1.5;
+        ctx.lineWidth = 1.4;
         ctx.strokeStyle = 'rgba(245, 211, 120, 0.8)';
         ctx.stroke();
         ctx.fillStyle = '#fae08f';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(potText, cx, py + 12.5);
+        ctx.fillText(potText, cx, py + 12);
       }
 
-      // Authentic Deck & Burn Pile to the left of the community board
-      const deckW = cardW * 0.72;
-      const deckH = cardH * 0.72;
-      const deckX = startX - deckW - 14;
-      const deckY = boardY + (cardH - deckH) * 0.5;
-      if (deckX > (W - tw) / 2 + 24) {
-        // Stacked deck illusion (3 thin layers)
-        drawCard(deckX - 2, deckY + 2, deckW, deckH, { hidden: true }, false);
-        drawCard(deckX, deckY, deckW, deckH, { hidden: true }, false);
-        if (viewState.burnCount > 0) {
-          ctx.font = '700 9.5px sans-serif';
-          ctx.fillStyle = 'rgba(255, 244, 205, 0.75)';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'top';
-          ctx.fillText(`切牌×${viewState.burnCount}`, deckX + deckW / 2, deckY + deckH + 4);
+      // Authentic Deck & Burn Pile (left of board in landscape; neat burn tag below board in portrait)
+      if (!portrait) {
+        const deckW = cardW * 0.72;
+        const deckH = cardH * 0.72;
+        const deckX = startX - deckW - 14;
+        const deckY = boardY + (cardH - deckH) * 0.5;
+        if (deckX > tx + 20) {
+          drawCard(deckX - 2, deckY + 2, deckW, deckH, { hidden: true }, false);
+          drawCard(deckX, deckY, deckW, deckH, { hidden: true }, false);
+          if (viewState.burnCount > 0) {
+            ctx.font = '700 9.5px sans-serif';
+            ctx.fillStyle = 'rgba(255, 244, 205, 0.78)';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'top';
+            ctx.fillText(`切牌×${viewState.burnCount}`, deckX + deckW / 2, deckY + deckH + 4);
+          }
         }
+      } else if (viewState.burnCount > 0) {
+        ctx.font = '700 10px sans-serif';
+        ctx.fillStyle = 'rgba(255, 244, 205, 0.72)';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        ctx.fillText(`已切牌 ×${viewState.burnCount}`, cx, boardY + cardH + 6);
       }
 
       // Community card slots & cards
@@ -2934,10 +3327,10 @@
         if (c) {
           drawCard(sx, boardY, cardW, cardH, c, winSet.has(c.id));
         } else {
-          drawRoundedRect(sx, boardY, cardW, cardH, Math.max(5, cardW * 0.13));
-          ctx.fillStyle = 'rgba(10, 42, 34, 0.32)';
+          drawRoundedRect(sx, boardY, cardW, cardH, Math.max(4, cardW * 0.13));
+          ctx.fillStyle = 'rgba(10, 42, 34, 0.30)';
           ctx.fill();
-          ctx.lineWidth = 1.2;
+          ctx.lineWidth = 1.1;
           ctx.strokeStyle = 'rgba(255, 243, 201, 0.22)';
           ctx.stroke();
         }
@@ -2957,123 +3350,136 @@
         const isWinner = winnerIds.has(p.id);
         const isMe = (i === myIdx);
 
-        // Current bet chips toward table center
+        // Compact plate dimensions on 6-inch portrait mobile; never overflows screen edges
+        const pw = portrait ? (isMe ? 132 : 104) : (isMe ? 150 : 134);
+        const ph = portrait ? (isMe ? 40 : 36) : 46;
+        const px = Math.max(6, Math.min(W - pw - 6, pos.x - pw / 2));
+        const py = Math.max(6, Math.min(H - ph - 26, pos.y - ph / 2));
+        const plateCenterX = px + pw / 2;
+
+        // Hole cards positioned strictly OUTSIDE the plate (zero overlap with nickname/chips!)
+        const hw = portrait
+          ? (isMe ? Math.max(42, cardW * 1.04) : Math.max(24, cardW * 0.58))
+          : (isMe ? Math.max(46, cardW * 0.96) : Math.max(30, cardW * 0.66));
+        const hh = hw * 1.38;
+
+        // If opponent is near the very top in portrait, place their 2 mini cards neatly BELOW their plate;
+        // otherwise place cards cleanly ABOVE the plate with an explicit 5px margin!
+        const cardsBelow = portrait && !isMe && py < H * 0.16;
+        const cardY = cardsBelow ? (py + ph + 19) : (py - hh - 5);
+
+        // Current bet chips positioned toward table center with clean clearance from action pill
         if (p.bet > 0) {
-          const bx = pos.x + (cx - pos.x) * 0.33;
-          const by = pos.y + (cy - pos.y) * 0.33;
+          const bx = plateCenterX + (cx - plateCenterX) * (portrait ? 0.46 : 0.34);
+          const by = (py + ph / 2) + (cy - (py + ph / 2)) * (portrait ? 0.44 : 0.34);
           drawChipStack(bx, by, p.bet);
         }
 
-        // Hole cards
-        const hw = isMe ? Math.max(46, cardW * 0.96) : Math.max(30, cardW * 0.66);
-        const hh = hw * 1.38;
-        const cardY = isMe ? pos.y - hh - 28 : pos.y - hh * 0.88;
         if (p.hole && p.hole.length === 2 && !p.folded) {
-          drawCard(pos.x - hw * 0.94, cardY, hw, hh, p.hole[0], p.hole[0].id && winSet.has(p.hole[0].id));
-          drawCard(pos.x - hw * 0.06, cardY + (isMe ? 0 : 2), hw, hh, p.hole[1], p.hole[1].id && winSet.has(p.hole[1].id));
+          const cardOverlap = isMe ? hw * 0.96 : hw * 0.82;
+          drawCard(plateCenterX - cardOverlap, cardY, hw, hh, p.hole[0], p.hole[0].id && winSet.has(p.hole[0].id));
+          drawCard(plateCenterX - (hw - cardOverlap), cardY, hw, hh, p.hole[1], p.hole[1].id && winSet.has(p.hole[1].id));
         }
 
-        // Anime-style player plate with avatar circle
-        const pw = isMe ? 150 : 134;
-        const ph = 46;
-        const px = pos.x - pw / 2;
-        const py = pos.y - ph / 2 + (isMe ? 6 : 12);
-
         // Flat drop shadow
-        drawRoundedRect(px + 2, py + 3, pw, ph, 23);
+        const pr = ph / 2;
+        drawRoundedRect(px + 2, py + 3, pw, ph, pr);
         ctx.fillStyle = 'rgba(8, 16, 24, 0.42)';
         ctx.fill();
 
         // Turn / winner flat glow halo ring
         if (isTurn || isWinner) {
           const alpha = isTurn ? (0.45 + Math.sin(animTime * 2.2) * 0.30) : 0.85;
-          drawRoundedRect(px - 3, py - 3, pw + 6, ph + 6, 26);
+          drawRoundedRect(px - 3, py - 3, pw + 6, ph + 6, pr + 3);
           ctx.strokeStyle = isWinner ? `rgba(60, 224, 148, ${alpha})` : `rgba(250, 218, 118, ${alpha})`;
-          ctx.lineWidth = 3;
+          ctx.lineWidth = 2.8;
           ctx.stroke();
         }
 
         // Plate background
-        drawRoundedRect(px, py, pw, ph, 23);
-        ctx.fillStyle = p.folded ? 'rgba(20, 30, 40, 0.72)' : 'rgba(24, 37, 52, 0.94)';
+        drawRoundedRect(px, py, pw, ph, pr);
+        ctx.fillStyle = p.folded ? 'rgba(20, 30, 40, 0.72)' : 'rgba(24, 37, 52, 0.95)';
         ctx.fill();
-        ctx.lineWidth = isTurn ? 2 : isWinner ? 2.2 : 1.4;
+        ctx.lineWidth = isTurn ? 2 : isWinner ? 2.2 : 1.3;
         ctx.strokeStyle = isTurn ? '#f5d378' : isWinner ? '#3ce094' : 'rgba(255, 242, 200, 0.36)';
         ctx.stroke();
 
         // Avatar circle on left
-        const avX = px + 23;
+        const avR = portrait ? (isMe ? 15 : 13) : 17;
+        const avX = px + avR + 5;
         const avY = py + ph / 2;
         ctx.beginPath();
-        ctx.arc(avX, avY, 17, 0, Math.PI * 2);
+        ctx.arc(avX, avY, avR, 0, Math.PI * 2);
         ctx.fillStyle = p.folded ? '#41505e' : SEAT_PASTELS[i % SEAT_PASTELS.length];
         ctx.fill();
-        ctx.lineWidth = 1.6;
+        ctx.lineWidth = 1.4;
         ctx.strokeStyle = '#fff8e2';
         ctx.stroke();
-        ctx.font = '18px sans-serif';
+        ctx.font = `${portrait ? (isMe ? 15 : 13) : 18}px sans-serif`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(p.avatar || '🦊', avX, avY + 1);
 
         // Name & chip stack on right
-        const textX = px + 48;
+        const textX = avX + avR + 6;
+        const maxChars = portrait ? (isMe ? 6 : 4) : 7;
         ctx.textAlign = 'left';
         ctx.textBaseline = 'middle';
-        ctx.font = '700 12px sans-serif';
+        ctx.font = `700 ${portrait ? 10.5 : 12}px sans-serif`;
         ctx.fillStyle = p.folded ? '#8596a3' : '#fdf7e9';
-        const dispName = p.name.length > 7 ? p.name.slice(0, 7) + '…' : p.name;
-        ctx.fillText(dispName, textX, py + 15);
+        const dispName = p.name.length > maxChars ? p.name.slice(0, maxChars) + '…' : p.name;
+        ctx.fillText(dispName, textX, py + ph * 0.33);
 
-        ctx.font = '700 11.5px ui-monospace, monospace';
+        ctx.font = `700 ${portrait ? 10.5 : 11.5}px ui-monospace, monospace`;
         ctx.fillStyle = p.folded ? '#6f808c' : '#fae08f';
-        ctx.fillText(p.chips.toLocaleString(), textX, py + 31);
+        ctx.fillText(p.chips.toLocaleString(), textX, py + ph * 0.70);
 
         // Position badges: 庄 (Dealer), 小盲 (SB), 大盲 (BB)
         const isSB = (i === viewState.sbIdx);
         const isBB = (i === viewState.bbIdx);
+        const badgeR = portrait ? 8.5 : 10;
         let badgeOffset = 0;
         if (isDealer) {
-          const dx = px + pw - 6;
-          const dy = py + 4;
+          const dx = px + pw - 5;
+          const dy = py + 3;
           ctx.beginPath();
-          ctx.arc(dx, dy, 10, 0, Math.PI * 2);
+          ctx.arc(dx, dy, badgeR, 0, Math.PI * 2);
           ctx.fillStyle = '#fae08f';
           ctx.fill();
           ctx.strokeStyle = '#5a3216';
-          ctx.lineWidth = 1.6;
+          ctx.lineWidth = 1.4;
           ctx.stroke();
           ctx.fillStyle = '#2d180a';
-          ctx.font = '800 10px sans-serif';
+          ctx.font = `800 ${portrait ? 8.5 : 10}px sans-serif`;
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
           ctx.fillText('庄', dx, dy + 0.5);
-          badgeOffset = 22;
+          badgeOffset = badgeR * 2 + 2;
         }
         if (isSB || isBB) {
-          const bx = px + pw - 6 - badgeOffset;
-          const by = py + 4;
+          const bx = px + pw - 5 - badgeOffset;
+          const by = py + 3;
           ctx.beginPath();
-          ctx.arc(bx, by, 10, 0, Math.PI * 2);
+          ctx.arc(bx, by, badgeR, 0, Math.PI * 2);
           ctx.fillStyle = isBB ? '#e45c63' : '#4ea8ea';
           ctx.fill();
           ctx.strokeStyle = '#fffcf5';
-          ctx.lineWidth = 1.3;
+          ctx.lineWidth = 1.2;
           ctx.stroke();
           ctx.fillStyle = '#fff';
-          ctx.font = '800 9px sans-serif';
+          ctx.font = `800 ${portrait ? 8 : 9}px sans-serif`;
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
           ctx.fillText(isBB ? '大' : '小', bx, by + 0.5);
         }
 
-        // Last action pill / winning hand
-        const tagText = isWinner && p.handName ? `赢 · ${p.handName}` : (p.lastAction || '');
+        // Last action pill / winning hand cleanly below plate
+        const tagText = isWinner && p.handName ? `赢·${p.handName}` : (p.lastAction || '');
         if (tagText) {
-          ctx.font = '700 10px sans-serif';
-          const twTag = Math.max(46, ctx.measureText(tagText).width + 14);
-          const tyTag = py + ph + 3;
-          drawRoundedRect(pos.x - twTag / 2, tyTag, twTag, 17, 8.5);
+          ctx.font = `700 ${portrait ? 9.5 : 10}px sans-serif`;
+          const twTag = Math.max(42, ctx.measureText(tagText).width + 12);
+          const tyTag = py + ph + 2;
+          drawRoundedRect(plateCenterX - twTag / 2, tyTag, twTag, 15, 7.5);
           ctx.fillStyle = isWinner ? '#1f9c6b' : p.folded ? 'rgba(156, 56, 66, 0.88)' : 'rgba(20, 34, 48, 0.92)';
           ctx.fill();
           ctx.strokeStyle = 'rgba(255, 245, 215, 0.25)';
@@ -3082,7 +3488,7 @@
           ctx.fillStyle = '#fffcf5';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
-          ctx.fillText(tagText, pos.x, tyTag + 8.8);
+          ctx.fillText(tagText, plateCenterX, tyTag + 7.8);
         }
       }
     }
@@ -3217,6 +3623,7 @@
   $('btnQuickProfile').addEventListener('click', () => {
     $('setSB').value = String(settings.sb);
     $('setStack').value = String(settings.startStack);
+    $('setTotalRounds').value = String(settings.totalRounds);
     $('setBots').value = String(settings.botCount);
     $('setDeckStyle').value = settings.deckStyle;
     $('setTurnUrl').value = settings.turnUrl || '';
@@ -3234,6 +3641,7 @@
   $('btnSettings').addEventListener('click', () => {
     $('setSB').value = String(settings.sb);
     $('setStack').value = String(settings.startStack);
+    $('setTotalRounds').value = String(settings.totalRounds);
     $('setBots').value = String(settings.botCount);
     $('setDeckStyle').value = settings.deckStyle;
     $('setTurnUrl').value = settings.turnUrl || '';
@@ -3281,13 +3689,48 @@
     syncProfileUI();
   });
 
+  function showMatchOverModal() {
+    if (!viewState || !viewState.players) return;
+    const base = viewState.startStack || settings.startStack || 2000;
+    const ranked = [...viewState.players].sort((a, b) => b.chips - a.chips);
+    const medals = ['🥇', '🥈', '🥉', '4', '5', '6'];
+    const titleStr = viewState.totalRounds > 0
+      ? `🏆 ${viewState.totalRounds} 轮积分赛 · 终局排名`
+      : '🏆 本场积分排名';
+    $('matchOverTitle').textContent = titleStr;
+    $('matchOverSummary').textContent = `初始积分 ${base.toLocaleString()}，共完成 ${viewState.handNumber} 轮对局：`;
+    const list = $('matchOverList');
+    list.innerHTML = '';
+    ranked.forEach((p, idx) => {
+      const delta = p.chips - base;
+      const dCls = delta > 0 ? 'pos' : delta < 0 ? 'neg' : 'zero';
+      const dTxt = delta > 0 ? `+${delta.toLocaleString()}` : delta.toLocaleString();
+      const row = document.createElement('div');
+      row.className = 'lb-row' + (idx === 0 ? ' top1' : '');
+      row.innerHTML = `
+        <div class="lb-left">
+          <span class="lb-rank">${medals[idx] || (idx + 1)}</span>
+          <span>${p.avatar || '🦊'} ${p.name}${p.id === localId ? ' (你)' : ''}</span>
+        </div>
+        <div class="lb-right">
+          <div class="lb-chips">${p.chips.toLocaleString()} 分</div>
+          <div class="lb-delta ${dCls}">${dTxt}</div>
+        </div>`;
+      list.appendChild(row);
+    });
+    $('btnRestartMatch').style.display = (netMode !== 'guest') ? 'inline-flex' : 'none';
+    openModal('modalMatchOver');
+  }
+
   function startSoloGame() {
     netMode = 'solo';
     localId = 'local';
+    lastMatchOverShownHand = -1;
     $('idleOverlay').style.display = 'none';
     updateModeBadge();
-    engine.setupSolo(settings.nickname, settings.botCount, settings.startStack, settings.sb);
-    showToast(`单机模式开始：${settings.botCount + 1} 人桌`);
+    engine.setupSolo(settings.nickname, settings.botCount, settings.startStack, settings.sb, settings.totalRounds);
+    const rDesc = settings.totalRounds > 0 ? `${settings.totalRounds}轮赛` : '无限局';
+    showToast(`单机开始：${settings.botCount + 1}人桌 · ${rDesc} · 初始${settings.startStack}分`);
   }
 
   $('btnQuickSolo').addEventListener('click', () => {
@@ -3301,11 +3744,25 @@
     openModal('modalLobby');
   });
 
+  $('idleRounds').addEventListener('change', (e) => {
+    settings.totalRounds = Number(e.target.value);
+    $('roundPill').textContent = settings.totalRounds > 0 ? `${settings.totalRounds}轮赛` : '无限局';
+    saveSettings();
+  });
+  $('idleStack').addEventListener('change', (e) => {
+    settings.startStack = Number(e.target.value);
+    saveSettings();
+  });
+
   $('btnApplySettings').addEventListener('click', () => {
     settings.sb = Number($('setSB').value);
     settings.bb = settings.sb * 2;
     settings.startStack = Number($('setStack').value);
+    settings.totalRounds = Number($('setTotalRounds').value);
     settings.botCount = Number($('setBots').value);
+    $('idleRounds').value = String(settings.totalRounds);
+    $('idleStack').value = String(settings.startStack);
+    $('roundPill').textContent = settings.totalRounds > 0 ? `${settings.totalRounds}轮赛` : '无限局';
     settings.deckStyle = $('setDeckStyle').value;
     settings.turnUrl = $('setTurnUrl').value.trim();
     settings.turnUser = $('setTurnUser').value.trim();
@@ -3333,8 +3790,10 @@
   });
   $('btnJoinRoom').addEventListener('click', () => guestJoinShortRoom($('inputJoinCode').value));
   $('btnLeaveRoom').addEventListener('click', () => {
-    if (guestPeer) { try { guestPeer.destroy(); } catch {} guestPeer = null; }
-    guestConn = null;
+    if (guestJoinRetryTimer) { clearInterval(guestJoinRetryTimer); guestJoinRetryTimer = null; }
+    if (guestConnectedFlag) sendToHost({ type: 'bye' });
+    if (mqttClient) { mqttClient.close(); mqttClient = null; }
+    guestConnectedFlag = false;
     $('btnLeaveRoom').style.display = 'none';
     $('guestConnStatus').textContent = '连接状态：已断开';
     updateModeBadge();
@@ -3358,7 +3817,8 @@
     closeModal('modalLobby');
     $('idleOverlay').style.display = 'none';
     const guests = connected.map(([id, p]) => ({ id, name: p.name || '玩家', avatar: p.avatar || '🐱' }));
-    engine.setupMultiplayer(settings.nickname, guests, settings.startStack, settings.sb);
+    lastMatchOverShownHand = -1;
+    engine.setupMultiplayer(settings.nickname, guests, settings.startStack, settings.sb, settings.totalRounds);
     updateModeBadge();
     showToast(`联机牌局已开始 (${guests.length + 1} 人)`);
   });
@@ -3388,7 +3848,26 @@
     sendPlayerAction('raise', val);
   });
   $('btnNextHand').addEventListener('click', () => {
+    if (viewState && viewState.matchOver) {
+      showMatchOverModal();
+      return;
+    }
     if (netMode !== 'guest') engine.startHand();
+  });
+
+  $('btnRestartMatch').addEventListener('click', () => {
+    closeModal('modalMatchOver');
+    lastMatchOverShownHand = -1;
+    if (netMode === 'host') {
+      const connected = [...peers.entries()].filter(([, p]) => isPeerOpen(p));
+      const guests = connected.map(([id, p]) => ({ id, name: p.name || '玩家', avatar: p.avatar || '🐱' }));
+      if (guests.length > 0) {
+        engine.setupMultiplayer(settings.nickname, guests, settings.startStack, settings.sb, settings.totalRounds);
+        showToast('新一轮联机积分赛开始！');
+        return;
+      }
+    }
+    startSoloGame();
   });
 
   $('raiseSlider').addEventListener('input', (e) => {
@@ -3428,6 +3907,9 @@
     renderAvatarPickers();
     syncProfileUI();
     $('chkAgreeDisclaimer').checked = Boolean(settings.agreedDisclaimer);
+    $('idleRounds').value = String(settings.totalRounds);
+    $('idleStack').value = String(settings.startStack);
+    $('roundPill').textContent = settings.totalRounds > 0 ? `${settings.totalRounds}轮赛` : '无限局';
     resizeCanvas();
     updateModeBadge();
     renderFrame();
