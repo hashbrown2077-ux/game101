@@ -378,18 +378,54 @@
     line-height: 1.45;
   }
 
-  /* Full-Screen Room Waiting Hall Overlay */
+  /* Full-Screen Room Waiting Hall Overlay (fixed above GPU canvas for iOS/mobile Safari & Quark) */
   .hall-overlay {
-    position: absolute;
-    inset: 0;
-    z-index: 24;
-    background: rgba(14, 24, 36, 0.93);
+    position: fixed;
+    top: 0; right: 0; bottom: 0; left: 0;
+    z-index: 60;
+    background: rgba(12, 21, 32, 0.95);
     display: none;
     align-items: center;
     justify-content: center;
     padding: 12px;
+    padding-top: max(12px, env(safe-area-inset-top));
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    transform: translateZ(0);
   }
-  .hall-overlay.open { display: flex; }
+  .hall-overlay.open { display: flex !important; }
+  .hall-conn-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    background: rgba(10, 18, 28, 0.65);
+    border: 1px solid rgba(255, 242, 204, 0.16);
+    border-radius: 10px;
+    padding: 8px 10px;
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+  .hall-conn-bar .conn-text { flex: 1; min-width: 150px; }
+  .empty-room-cta {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 16;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    background: rgba(20, 33, 48, 0.92);
+    border: 1.8px solid var(--gold);
+    border-radius: 16px;
+    padding: 14px 18px;
+    text-align: center;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.55);
+  }
   .hall-card {
     width: 100%;
     max-width: 560px;
@@ -928,72 +964,11 @@
       <div class="taunt-grid" id="tauntGrid"></div>
     </div>
 
-    <!-- Full-Screen Room Waiting Hall Overlay -->
-    <div class="hall-overlay" id="roomHallOverlay">
-      <div class="hall-card">
-        <div class="hall-top">
-          <div>
-            <div class="hall-title" id="hallTitle">联机房间等候大厅</div>
-            <div class="hall-sub" id="hallSub">等待好友入座…</div>
-          </div>
-          <button class="btn btn-danger btn-sm" id="btnHallLeave">退出房间</button>
-        </div>
-
-        <div class="room-code-box">
-          <div>
-            <div style="font-size:10.5px; color:var(--muted); margin-bottom:2px;">6位联机房间码（区分大小写）</div>
-            <div class="room-code-val" id="hallRoomCode">------</div>
-          </div>
-          <div style="display:flex; flex-direction:column; gap:5px;">
-            <button class="btn btn-gold btn-sm" id="btnHallCopyCode">复制房间码</button>
-            <button class="btn btn-sm" id="btnHallCopyLink">复制直达链接</button>
-          </div>
-        </div>
-
-        <div class="seat-grid" id="hallSeatGrid"></div>
-
-        <!-- Host Rules Config / Guest Read-Only Summary -->
-        <div class="hall-rules-grid" id="hallHostRules">
-          <div class="field">
-            <label>总轮次</label>
-            <select id="hallRounds">
-              <option value="5" selected>5 轮积分赛</option>
-              <option value="8">8 轮积分赛</option>
-              <option value="10">10 轮积分赛</option>
-              <option value="0">无限轮次</option>
-            </select>
-          </div>
-          <div class="field">
-            <label>初始积分</label>
-            <select id="hallStack">
-              <option value="1000">1,000 分</option>
-              <option value="2000" selected>2,000 分</option>
-              <option value="5000">5,000 分</option>
-            </select>
-          </div>
-          <div class="field">
-            <label>盲注机制</label>
-            <select id="hallBlindMode">
-              <option value="escalate" selected>每2轮涨盲翻倍</option>
-              <option value="fixed">固定盲注 (10/20)</option>
-            </select>
-          </div>
-          <div class="field">
-            <label>前注 (Ante)</label>
-            <select id="hallAnte">
-              <option value="off" selected>关闭前注</option>
-              <option value="on">开启前注 (小盲一半)</option>
-            </select>
-          </div>
-        </div>
-        <div class="hint-box" id="hallGuestRulesSummary" style="display:none;"></div>
-
-        <div class="row" id="hallActionRow">
-          <button class="btn btn-emerald" id="btnHallReady" style="display:none;">准备</button>
-          <button class="btn btn-gold" id="btnHallStart" style="display:none;">开始游戏</button>
-          <button class="btn btn-info" id="btnHallResume" style="display:none;">继续游戏 / 进桌</button>
-        </div>
-      </div>
+    <!-- Fallback CTA if user is in a room and minimized the hall -->
+    <div class="empty-room-cta" id="emptyRoomCta">
+      <div style="font-size:13px; font-weight:700; color:var(--gold);" id="emptyRoomCtaTitle">联机房间已创建</div>
+      <div style="font-size:11px; color:var(--muted);" id="emptyRoomCtaSub">点击下方按钮打开房间大厅与房间码</div>
+      <button class="btn btn-gold" id="btnReopenHallCta">打开房间大厅</button>
     </div>
 
     <!-- Home Welcome Overlay -->
@@ -1084,6 +1059,80 @@
     </div>
     <div class="legal-foot">仅供亲友休闲娱乐 · 虚拟积分无现金价值 · 严禁赌博与任何形式的线下结算</div>
   </footer>
+</div>
+
+<!-- Full-Screen Room Waiting Hall Overlay (Direct body child for reliable mobile rendering) -->
+<div class="hall-overlay" id="roomHallOverlay">
+  <div class="hall-card">
+    <div class="hall-top">
+      <div>
+        <div class="hall-title" id="hallTitle">联机房间等候大厅</div>
+        <div class="hall-sub" id="hallSub">等待好友入座…</div>
+      </div>
+      <button class="btn btn-danger btn-sm" id="btnHallLeave">退出房间</button>
+    </div>
+
+    <div class="hall-conn-bar" id="hallConnBar">
+      <span class="conn-text" id="hallConnText">🟡 正在连接国内 WSS 联机节点…</span>
+      <button class="btn btn-sm" id="btnHallSwitchNode">切换备用节点重试</button>
+    </div>
+
+    <div class="room-code-box">
+      <div>
+        <div style="font-size:10.5px; color:var(--muted); margin-bottom:2px;">6位联机房间码（区分大小写）</div>
+        <div class="room-code-val" id="hallRoomCode">------</div>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:5px;">
+        <button class="btn btn-gold btn-sm" id="btnHallCopyCode">复制房间码</button>
+        <button class="btn btn-sm" id="btnHallCopyLink">复制直达链接</button>
+      </div>
+    </div>
+
+    <div class="seat-grid" id="hallSeatGrid"></div>
+
+    <!-- Host Rules Config / Guest Read-Only Summary -->
+    <div class="hall-rules-grid" id="hallHostRules">
+      <div class="field">
+        <label>总轮次</label>
+        <select id="hallRounds">
+          <option value="5" selected>5 轮积分赛</option>
+          <option value="8">8 轮积分赛</option>
+          <option value="10">10 轮积分赛</option>
+          <option value="0">无限轮次</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>初始积分</label>
+        <select id="hallStack">
+          <option value="1000">1,000 分</option>
+          <option value="2000" selected>2,000 分</option>
+          <option value="5000">5,000 分</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>盲注机制</label>
+        <select id="hallBlindMode">
+          <option value="escalate" selected>每2轮涨盲翻倍</option>
+          <option value="fixed">固定盲注 (10/20)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>前注 (Ante)</label>
+        <select id="hallAnte">
+          <option value="off" selected>关闭前注</option>
+          <option value="on">开启前注 (小盲一半)</option>
+        </select>
+      </div>
+    </div>
+    <div class="hint-box" id="hallGuestRulesSummary" style="display:none;"></div>
+
+    <div class="row" id="hallActionRow">
+      <button class="btn btn-emerald" id="btnHallReady" style="display:none;">准备</button>
+      <button class="btn btn-gold" id="btnHallStart" style="display:none;">开始游戏</button>
+      <button class="btn btn-emerald" id="btnHallStartWithBots" style="display:none;">加AI凑桌开局</button>
+      <button class="btn btn-info" id="btnHallResume" style="display:none;">继续游戏 / 进桌</button>
+    </div>
+  </div>
 </div>
 
 <!-- Lobby / Join Modal -->
@@ -1686,7 +1735,7 @@
       this.startHand();
     }
 
-    setupMultiplayer(hostName, guests, startStack, baseSB, totalRounds, blindMode, anteMode) {
+    setupMultiplayer(hostName, guests, startStack, baseSB, totalRounds, blindMode, anteMode, fillBots = false) {
       this.clearTimers();
       this.baseSB = baseSB;
       this.startStack = startStack;
@@ -1710,6 +1759,20 @@
           isBot: false, lastAction: '', handResult: null, connected: true
         });
       });
+      if (fillBots) {
+        const botNames = ['金克丝AI', '蔚AI', '艾克AI', '维克托AI', '希尔科AI'];
+        const botAvs = ['🐱', '🐰', '🐼', '🦉', '🐉'];
+        let bIdx = 0;
+        while (this.players.length < 4 && bIdx < botNames.length) {
+          this.players.push({
+            id: `room_bot_${bIdx + 1}`, name: botNames[bIdx], avatar: botAvs[bIdx % botAvs.length],
+            chips: startStack, bet: 0, totalBet: 0, hole: [], folded: false, allIn: false, acted: false,
+            isBot: true, style: ['aggressive', 'tight', 'balanced'][bIdx % 3],
+            lastAction: '', handResult: null, connected: true
+          });
+          bIdx++;
+        }
+      }
       this.startHand();
     }
 
@@ -1871,10 +1934,10 @@
       const roundLabel = this.totalRounds > 0 ? `第 ${this.handNumber}/${this.totalRounds} 轮` : `第 ${this.handNumber} 轮`;
       const anteTxt = this.ante > 0 ? ` · 前注 ${this.ante}` : '';
       this.log(`=== ${roundLabel} 开始 (盲注 ${this.sb}/${this.bb}${anteTxt} · 庄家:${this.players[this.dealerIdx].name}) ===`);
-      this.emitEvent('banner', { main: `${roundLabel} 开始`, sub: `盲注 ${this.sb}/${this.bb}${anteTxt} · 庄家：${this.players[this.dealerIdx].name}` });
-      this.emitEvent('deal', { kind: 'preflop', order: dealOrder });
       this.armTurnTimer();
       this.sync();
+      this.emitEvent('banner', { main: `${roundLabel} 开始`, sub: `盲注 ${this.sb}/${this.bb}${anteTxt} · 庄家：${this.players[this.dealerIdx].name}` });
+      this.emitEvent('deal', { kind: 'preflop', order: dealOrder });
       this.maybeScheduleBot();
     }
 
@@ -2076,7 +2139,8 @@
         this.turnIdx = -1;
         this.turnDeadline = 0;
         this.sync();
-        this.runoutTimer = setTimeout(() => this.nextStreet(), 950);
+        const runoutDelay = (this.stage === 'FLOP') ? 2150 : 1450;
+        this.runoutTimer = setTimeout(() => this.nextStreet(), runoutDelay);
         return;
       }
 
@@ -2328,6 +2392,8 @@
   let guestConnectedFlag = false;
   let guestReadyFlag = false;
   let latestRoomMeta = null; // synced hall snapshot for guest
+  let hostConnWatchdog = null;
+  let hostFailoverTried = false;
   let guestPC = null, guestDC = null, pendingHostPC = null;
 
   const TOPIC_ROOT = 'zaun26/r/';
@@ -2417,6 +2483,32 @@
     }
   }
 
+  function syncEmptyRoomCta() {
+    const hallOpen = $('roomHallOverlay').classList.contains('open');
+    const inWaitingRoom = (netMode !== 'solo') && (!viewState || viewState.stage === 'IDLE');
+    const showCta = inWaitingRoom && !hallOpen;
+    $('emptyRoomCta').style.display = showCta ? 'flex' : 'none';
+    if (showCta) {
+      const code = netMode === 'host' ? hostRoomCode : guestRoomCode;
+      $('emptyRoomCtaTitle').textContent = code ? `房间 ${code} 等候中` : '联机房间等候中';
+    }
+  }
+
+  function openRoomHall() {
+    const el = $('roomHallOverlay');
+    el.classList.add('open');
+    el.style.display = 'flex';
+    renderRoomHall();
+    syncEmptyRoomCta();
+  }
+
+  function closeRoomHall() {
+    const el = $('roomHallOverlay');
+    el.classList.remove('open');
+    el.style.display = 'none';
+    syncEmptyRoomCta();
+  }
+
   function renderRoomHall() {
     const meta = netMode === 'host' ? buildRoomMeta() : latestRoomMeta;
     const code = netMode === 'host' ? hostRoomCode : guestRoomCode;
@@ -2460,6 +2552,7 @@
       $('btnHallReady').style.display = 'none';
       $('btnHallStart').style.display = 'inline-flex';
       $('btnHallStart').textContent = (engine.stage !== 'IDLE') ? '重开新一局' : '开始游戏';
+      $('btnHallStartWithBots').style.display = (engine.stage === 'IDLE') ? 'inline-flex' : 'none';
       $('btnHallResume').style.display = (engine.stage !== 'IDLE') ? 'inline-flex' : 'none';
       $('btnHallResume').textContent = '返回进行中的牌局';
       $('btnHallLeave').textContent = '解散房间';
@@ -2472,6 +2565,7 @@
       const aTxt = r.anteMode === 'on' ? '开启前注' : '无前注';
       $('hallGuestRulesSummary').innerHTML = `<strong>本房规则：</strong>${rTxt} · 初始 ${r.startStack} 分 · ${bTxt} · ${aTxt}`;
       $('btnHallStart').style.display = 'none';
+      $('btnHallStartWithBots').style.display = 'none';
       $('btnHallLeave').textContent = '退出房间';
       if (meta && meta.inGame) {
         $('btnHallReady').style.display = 'none';
@@ -2567,8 +2661,8 @@
       try { sessionStorage.setItem('zaun_session', JSON.stringify({ room: guestRoomCode, id: localId })); } catch {}
       closeModal('modalLobby');
       $('idleOverlay').style.display = 'none';
-      $('roomHallOverlay').classList.add('open');
-      renderRoomHall();
+      $('hallConnText').textContent = '🟢 已连通房主房间 · 随时可准备或进桌';
+      openRoomHall();
       updateModeBadge();
       showToast(`已连入房主「${msg.hostName || '房主'}」的房间`);
     } else if (msg.type === 'room-meta') {
@@ -2578,7 +2672,7 @@
       applyViewState(msg.state);
       if (msg.state.stage !== 'IDLE') {
         $('idleOverlay').style.display = 'none';
-        $('roomHallOverlay').classList.remove('open');
+        closeRoomHall();
       }
     } else if (msg.type === 'fx') {
       if (msg.fx === 'deal') { sfx.play('card'); triggerDealAnim(msg.detail); }
@@ -2609,26 +2703,46 @@
 
   function getRelayUrl() { return $('selectRelayNode') ? $('selectRelayNode').value : 'wss://broker.emqx.io:8084/mqtt'; }
 
-  function hostCreateShortRoom() {
-    if (mqttClient) { mqttClient.close(); mqttClient = null; }
-    if (heartbeatTimer) { clearInterval(heartbeatTimer); heartbeatTimer = null; }
-    peers.clear();
-    engine.resetToIdle();
-    netMode = 'host';
-    localId = 'host';
-    hostRoomCode = generateRoomCode(6);
+  function connectHostMqtt(urlOverride) {
+    if (hostConnWatchdog) { clearTimeout(hostConnWatchdog); hostConnWatchdog = null; }
+    if (mqttClient) { try { mqttClient.close(); } catch {} mqttClient = null; }
+    const url = urlOverride || getRelayUrl();
+    const isEmqx = url.includes('emqx');
+    const nodeLabel = isEmqx ? 'EMQX 国内节点' : 'HiveMQ 备用节点';
+    $('hallConnText').textContent = `🟡 正在连接 ${nodeLabel}…`;
+    $('hallSub').textContent = `房间 ${hostRoomCode} 已生成，正在连接 ${nodeLabel}…`;
 
-    closeModal('modalLobby');
-    $('idleOverlay').style.display = 'none';
-    $('roomHallOverlay').classList.add('open');
-    renderRoomHall();
-    $('hallSub').textContent = '正在连接国内 WSS 联机节点…';
-    updateModeBadge();
-
-    const client = new MiniMqttWss(getRelayUrl());
+    const client = new MiniMqttWss(url);
     mqttClient = client;
+    let settled = false;
+
+    const triggerFailoverOrWarn = (reasonTxt) => {
+      if (settled || mqttClient !== client) return;
+      settled = true;
+      if (hostConnWatchdog) { clearTimeout(hostConnWatchdog); hostConnWatchdog = null; }
+      if (!hostFailoverTried) {
+        hostFailoverTried = true;
+        const altUrl = isEmqx ? 'wss://broker.hivemq.com:8884/mqtt' : 'wss://broker.emqx.io:8084/mqtt';
+        if ($('selectRelayNode')) $('selectRelayNode').value = altUrl;
+        $('hallConnText').textContent = `🟠 ${nodeLabel}${reasonTxt}，正自动切换备用节点…`;
+        connectHostMqtt(altUrl);
+      } else {
+        $('hallConnText').textContent = `🔴 节点${reasonTxt}，可点击右侧按钮重试，或先点「加AI凑桌开局」`;
+        $('hallSub').textContent = `房间码 ${hostRoomCode}（若手机网络受限，可切回 Wi-Fi/5G 后点重试）`;
+        updateModeBadge();
+      }
+    };
+
+    hostConnWatchdog = setTimeout(() => {
+      if (!client.connected) triggerFailoverOrWarn('连接超时');
+    }, 5500);
+
     client.onOpen = () => {
+      if (mqttClient !== client) return;
+      settled = true;
+      if (hostConnWatchdog) { clearTimeout(hostConnWatchdog); hostConnWatchdog = null; }
       client.subscribe(`${TOPIC_ROOT}${hostRoomCode}/h`);
+      $('hallConnText').textContent = `🟢 ${nodeLabel}已连通 · 好友可凭房间码加入`;
       broadcastRoomMeta();
       updateModeBadge();
       showToast(`房间 ${hostRoomCode} 已就绪！`);
@@ -2636,12 +2750,37 @@
     client.onMessage = (topic, raw) => {
       try { const msg = JSON.parse(raw); if (msg && msg.from) handleHostIncomingMessage(String(msg.from), msg); } catch {}
     };
-    client.onError = () => {
-      $('hallSub').textContent = '连接失败，请点右上角「联机」切换备用节点后重试';
+    client.onError = () => triggerFailoverOrWarn('连接受阻');
+    client.onClose = () => {
       updateModeBadge();
+      if (!settled) triggerFailoverOrWarn('已断开');
     };
-    client.onClose = () => updateModeBadge();
-    try { client.connect('znh_' + hostRoomCode + '_' + Math.random().toString(36).slice(2, 5)); } catch {}
+    try {
+      client.connect('znh_' + hostRoomCode + '_' + Math.random().toString(36).slice(2, 5));
+    } catch {
+      triggerFailoverOrWarn('初始化失败');
+    }
+  }
+
+  function hostCreateShortRoom(keepExistingCode = false) {
+    if (hostConnWatchdog) { clearTimeout(hostConnWatchdog); hostConnWatchdog = null; }
+    if (mqttClient) { try { mqttClient.close(); } catch {} mqttClient = null; }
+    if (heartbeatTimer) { clearInterval(heartbeatTimer); heartbeatTimer = null; }
+    hostFailoverTried = false;
+    if (!keepExistingCode || !hostRoomCode) {
+      peers.clear();
+      try { engine.resetToIdle(); } catch {}
+      hostRoomCode = generateRoomCode(6);
+    }
+    netMode = 'host';
+    localId = 'host';
+
+    closeModal('modalLobby');
+    $('idleOverlay').style.display = 'none';
+    openRoomHall();
+    updateModeBadge();
+
+    connectHostMqtt();
   }
 
   function guestJoinShortRoom(codeRaw) {
@@ -2702,6 +2841,7 @@
   }
 
   function leaveRoomAndReset() {
+    if (hostConnWatchdog) { clearTimeout(hostConnWatchdog); hostConnWatchdog = null; }
     if (guestJoinRetryTimer) { clearInterval(guestJoinRetryTimer); guestJoinRetryTimer = null; }
     if (heartbeatTimer) { clearInterval(heartbeatTimer); heartbeatTimer = null; }
     if (netMode === 'host') {
@@ -2725,7 +2865,7 @@
     syncPreActionUI();
     engine.resetToIdle();
     viewState = null;
-    $('roomHallOverlay').classList.remove('open');
+    closeRoomHall();
     $('idleOverlay').style.display = 'flex';
     $('btnTauntFab').classList.remove('visible');
     $('tauntMenu').classList.remove('open');
@@ -2826,6 +2966,9 @@
 
   function applyViewState(state) {
     viewState = state;
+    if (!state || state.stage === 'IDLE') {
+      dealAnims = []; cardFlips = []; hiddenBoardIndices.clear(); hiddenHoleKeys.clear();
+    }
     localTurnEndTs = state.turnLeftMs > 0 ? (Date.now() + state.turnLeftMs) : 0;
     localNextHandEndTs = state.nextHandLeftMs > 0 ? (Date.now() + state.nextHandLeftMs) : 0;
     if (state.stage !== 'IDLE') $('btnTauntFab').classList.add('visible');
@@ -2994,7 +3137,11 @@
   let tableCache = null;
   let chipParticles = [];
   let dealAnims = [];
+  let cardFlips = []; // { kind:'board'|'hole', key, x, y, w, h, card, startMs, durMs }
+  let hiddenBoardIndices = new Set();
+  let hiddenHoleKeys = new Set();
   let animTime = 0;
+  let lastFramePerf = performance.now();
 
   function isPortraitMode() { return H > W * 1.05 || W < 540; }
 
@@ -3125,44 +3272,113 @@
     return { x: pt[0] * W, y: pt[1] * H };
   }
 
+  function computeSeatCardBox(pIdx, slot, n, myIdx, g, cardW) {
+    const portrait = g.portrait;
+    const vIdx = (pIdx - myIdx + n) % n;
+    const pos = getSeatPos(vIdx, n);
+    const isMe = (pIdx === myIdx);
+    const pw = portrait ? (isMe ? 132 : 104) : (isMe ? 150 : 134);
+    const ph = portrait ? (isMe ? 40 : 36) : 46;
+    const px = Math.max(6, Math.min(W - pw - 6, pos.x - pw / 2));
+    const py = Math.max(6, Math.min(H - ph - 26, pos.y - ph / 2));
+    const plateCenterX = px + pw / 2;
+    const hw = portrait ? (isMe ? Math.max(42, cardW * 1.04) : Math.max(24, cardW * 0.58)) : (isMe ? Math.max(46, cardW * 0.96) : Math.max(30, cardW * 0.66));
+    const hh = hw * 1.38;
+    const cardsBelow = portrait && !isMe && py < H * 0.16;
+    const cardY = cardsBelow ? (py + ph + 19) : (py - hh - 5);
+    const ov = isMe ? hw * 0.96 : hw * 0.82;
+    const cxCard = slot === 0 ? (plateCenterX - ov) : (plateCenterX - (hw - ov));
+    return { x: cxCard, y: cardY, w: hw, h: hh, isMe };
+  }
+
   function triggerDealAnim(detail) {
     if (!detail) return;
+    const nowPerf = performance.now();
     const g = getTableGeom();
     const cardW = g.portrait ? Math.max(36, Math.min(54, (g.tw - 42) / 5.4)) : Math.max(42, Math.min(64, g.tw * 0.092));
     const cardH = cardW * 1.4;
     const gap = Math.max(4, cardW * 0.12);
     const startX = g.cx - (cardW * 5 + gap * 4) / 2;
     const boardY = g.cy - cardH * 0.45;
-    const deckX = g.portrait ? g.cx : (startX - cardW - 14);
-    const deckY = g.portrait ? (boardY - 40) : boardY;
+    const deckW = cardW * 0.72, deckH = cardH * 0.72;
+    const deckX = g.portrait ? (g.cx - deckW / 2) : (startX - deckW - 14);
+    const deckY = g.portrait ? (boardY - deckH * 0.85) : (boardY + (cardH - deckH) * 0.5);
 
     if (detail.kind === 'preflop' && Array.isArray(detail.order) && viewState) {
+      dealAnims = [];
+      cardFlips = [];
+      hiddenBoardIndices.clear();
+      hiddenHoleKeys.clear();
       const n = viewState.players.length;
       const myIdx = Math.max(0, viewState.players.findIndex(p => p.id === localId));
       let idxStep = 0;
       for (let r = 0; r < 2; r++) {
         for (const pIdx of detail.order) {
-          const pos = getSeatPos((pIdx - myIdx + n) % n, n);
-          dealAnims.push({ x0: deckX, y0: deckY, x1: pos.x - 16, y1: pos.y - 36, delay: idxStep * 2, p: 0, speed: 0.16 });
+          const box = computeSeatCardBox(pIdx, r, n, myIdx, g, cardW);
+          const key = `${pIdx}_${r}`;
+          hiddenHoleKeys.add(key);
+          const startMs = nowPerf + idxStep * 135;
+          dealAnims.push({
+            kind: 'hole', key, pIdx, slot: r, isMe: box.isMe,
+            x0: deckX, y0: deckY, w0: deckW, h0: deckH,
+            x1: box.x, y1: box.y, w1: box.w, h1: box.h,
+            startMs, durMs: 460, arc: 22, rotDir: (box.x < deckX ? -1 : 1), soundPlayed: false
+          });
           idxStep++;
         }
       }
     } else if (Array.isArray(detail.indices)) {
+      const staggerMs = detail.indices.length > 1 ? 260 : 0;
       detail.indices.forEach((bIdx, k) => {
-        dealAnims.push({ x0: deckX, y0: deckY, x1: startX + bIdx * (cardW + gap), y1: boardY, delay: k * 3, p: 0, speed: 0.16 });
+        hiddenBoardIndices.add(bIdx);
+        const startMs = nowPerf + k * staggerMs;
+        dealAnims.push({
+          kind: 'board', bIdx,
+          x0: deckX, y0: deckY, w0: deckW, h0: deckH,
+          x1: startX + bIdx * (cardW + gap), y1: boardY, w1: cardW, h1: cardH,
+          startMs, durMs: 480, arc: 26, rotDir: (k % 2 === 0 ? -1 : 1), soundPlayed: false
+        });
       });
     }
   }
 
   function spawnChipBurst(playerIdx) {
     if (!viewState) return;
+    const nowPerf = performance.now();
     const myIdx = Math.max(0, viewState.players.findIndex(p => p.id === localId));
     const n = viewState.players.length;
     const start = getSeatPos((playerIdx - myIdx + n) % n, n);
     const g = getTableGeom();
     for (let i = 0; i < 4; i++) {
-      chipParticles.push({ x: start.x + (i - 1.5) * 6, y: start.y, tx: g.cx + (i - 1.5) * 5, ty: g.cy - 20, p: 0, speed: 0.10, color: i % 2 === 0 ? '#f5d378' : '#4ea8ea' });
+      chipParticles.push({
+        x: start.x + (i - 1.5) * 6, y: start.y,
+        tx: g.cx + (i - 1.5) * 5, ty: g.cy - 20,
+        startMs: nowPerf + i * 35, durMs: 480,
+        color: i % 2 === 0 ? '#f5d378' : '#4ea8ea'
+      });
     }
+  }
+
+  function drawFlippingCard(x, y, w, h, card, progress, highlight = false) {
+    // Organic smooth sine ease-in-out flip with gentle lift & warm sheen
+    const ease = 0.5 - 0.5 * Math.cos(Math.PI * Math.max(0, Math.min(1, progress)));
+    const rawScaleX = Math.cos(ease * Math.PI);
+    const showFront = ease >= 0.5;
+    const sx = Math.max(0.03, Math.abs(rawScaleX));
+    const lift = Math.sin(ease * Math.PI);
+    const sy = 1 + lift * 0.065;
+    const liftY = -lift * 12;
+
+    ctx.save();
+    ctx.translate(x + w / 2, y + h / 2 + liftY);
+    ctx.scale(sx, sy);
+    drawCard(-w / 2, -h / 2, w, h, showFront ? card : { hidden: true }, showFront && highlight);
+    if (lift > 0.25) {
+      drawRoundedRect(-w / 2, -h / 2, w, h, Math.max(4, w * 0.13));
+      ctx.fillStyle = `rgba(255, 246, 215, ${(lift * 0.24).toFixed(3)})`;
+      ctx.fill();
+    }
+    ctx.restore();
   }
 
   function suitColor(s) {
@@ -3234,7 +3450,10 @@
   }
 
   function renderFrame() {
-    animTime += 0.05;
+    const nowPerf = performance.now();
+    const dtSec = Math.min(0.05, Math.max(0.001, (nowPerf - lastFramePerf) / 1000));
+    lastFramePerf = nowPerf;
+    animTime += dtSec * 3.0;
     if (tableCache) ctx.drawImage(tableCache, 0, 0, W, H);
 
     const now = Date.now();
@@ -3284,13 +3503,14 @@
         ctx.fillText(`荷官切牌 ×${viewState.burnCount}`, cx, boardY + cardH + 6);
       }
 
-      // Community cards
+      // Community cards (skip slots currently flying in or flipping so they reveal organically)
       const winSet = new Set(viewState.winningCardIds || []);
       for (let i = 0; i < 5; i++) {
         const sx = startX + i * (cardW + gap);
         const c = viewState.community[i];
-        if (c) drawCard(sx, boardY, cardW, cardH, c, winSet.has(c.id));
-        else {
+        if (c && !hiddenBoardIndices.has(i)) {
+          drawCard(sx, boardY, cardW, cardH, c, winSet.has(c.id));
+        } else {
           drawRoundedRect(sx, boardY, cardW, cardH, Math.max(4, cardW * 0.13));
           ctx.fillStyle = 'rgba(10, 42, 34, 0.30)'; ctx.fill();
           ctx.lineWidth = 1.1; ctx.strokeStyle = 'rgba(255, 243, 201, 0.22)'; ctx.stroke();
@@ -3330,8 +3550,12 @@
 
         if (p.hole && p.hole.length === 2 && !p.folded) {
           const ov = isMe ? hw * 0.96 : hw * 0.82;
-          drawCard(plateCenterX - ov, cardY, hw, hh, p.hole[0], p.hole[0].id && winSet.has(p.hole[0].id));
-          drawCard(plateCenterX - (hw - ov), cardY, hw, hh, p.hole[1], p.hole[1].id && winSet.has(p.hole[1].id));
+          if (!hiddenHoleKeys.has(`${i}_0`)) {
+            drawCard(plateCenterX - ov, cardY, hw, hh, p.hole[0], p.hole[0].id && winSet.has(p.hole[0].id));
+          }
+          if (!hiddenHoleKeys.has(`${i}_1`)) {
+            drawCard(plateCenterX - (hw - ov), cardY, hw, hh, p.hole[1], p.hole[1].id && winSet.has(p.hole[1].id));
+          }
         }
 
         const pr = ph / 2;
@@ -3423,22 +3647,75 @@
       }
     }
 
-    // Straight-line deal card glides
+    // Organic parabolic deal glides (time-based, smooth cubic ease-out, gentle settle)
     for (let i = dealAnims.length - 1; i >= 0; i--) {
       const da = dealAnims[i];
-      if (da.delay > 0) { da.delay--; continue; }
-      da.p += da.speed;
-      if (da.p >= 1) { dealAnims.splice(i, 1); continue; }
-      const t = 1 - (1 - da.p) * (1 - da.p);
-      drawCard(da.x0 + (da.x1 - da.x0) * t, da.y0 + (da.y1 - da.y0) * t, 32, 45, { hidden: true }, false);
+      if (nowPerf < da.startMs) continue;
+      if (!da.soundPlayed) { da.soundPlayed = true; sfx.play('card'); }
+      const rawP = (nowPerf - da.startMs) / da.durMs;
+      if (rawP >= 1) {
+        dealAnims.splice(i, 1);
+        if (da.kind === 'board') {
+          const cardObj = viewState && viewState.community ? viewState.community[da.bIdx] : null;
+          if (cardObj) {
+            cardFlips.push({
+              kind: 'board', bIdx: da.bIdx, x: da.x1, y: da.y1, w: da.w1, h: da.h1,
+              card: cardObj, startMs: nowPerf, durMs: 520
+            });
+          } else {
+            hiddenBoardIndices.delete(da.bIdx);
+          }
+        } else if (da.kind === 'hole') {
+          const pObj = viewState && viewState.players ? viewState.players[da.pIdx] : null;
+          const hCard = pObj && pObj.hole ? pObj.hole[da.slot] : null;
+          if (da.isMe && hCard && !hCard.hidden) {
+            cardFlips.push({
+              kind: 'hole', key: da.key, x: da.x1, y: da.y1, w: da.w1, h: da.h1,
+              card: hCard, startMs: nowPerf, durMs: 460
+            });
+          } else {
+            hiddenHoleKeys.delete(da.key);
+          }
+        }
+        continue;
+      }
+      const ease = 1 - Math.pow(1 - rawP, 3);
+      const curX = da.x0 + (da.x1 - da.x0) * ease;
+      const curY = da.y0 + (da.y1 - da.y0) * ease - Math.sin(rawP * Math.PI) * da.arc;
+      const curW = da.w0 + (da.w1 - da.w0) * ease;
+      const curH = da.h0 + (da.h1 - da.h0) * ease;
+      const rot = (1 - ease) * da.rotDir * 0.22;
+      ctx.save();
+      ctx.translate(curX + curW / 2, curY + curH / 2);
+      ctx.rotate(rot);
+      drawCard(-curW / 2, -curH / 2, curW, curH, { hidden: true }, false);
+      ctx.restore();
     }
 
-    // Straight-line chip bursts
+    // Smooth 3D-style card-flip reveals (community Flop/Turn/River + player's own hole cards)
+    const winSetFlip = new Set((viewState && viewState.winningCardIds) || []);
+    for (let i = cardFlips.length - 1; i >= 0; i--) {
+      const fl = cardFlips[i];
+      const p = (nowPerf - fl.startMs) / fl.durMs;
+      if (p >= 1) {
+        if (fl.kind === 'board') hiddenBoardIndices.delete(fl.bIdx);
+        else if (fl.kind === 'hole') hiddenHoleKeys.delete(fl.key);
+        cardFlips.splice(i, 1);
+        continue;
+      }
+      drawFlippingCard(fl.x, fl.y, fl.w, fl.h, fl.card, p, fl.card && fl.card.id && winSetFlip.has(fl.card.id));
+    }
+
+    // Smooth time-based chip glides
     for (let i = chipParticles.length - 1; i >= 0; i--) {
-      const pt = chipParticles[i]; pt.p += pt.speed;
-      if (pt.p >= 1) { chipParticles.splice(i, 1); continue; }
-      const t = 1 - (1 - pt.p) * (1 - pt.p);
-      ctx.beginPath(); ctx.arc(pt.x + (pt.tx - pt.x) * t, pt.y + (pt.ty - pt.y) * t, 5, 0, Math.PI * 2);
+      const pt = chipParticles[i];
+      if (nowPerf < pt.startMs) continue;
+      const rawP = (nowPerf - pt.startMs) / pt.durMs;
+      if (rawP >= 1) { chipParticles.splice(i, 1); continue; }
+      const ease = 1 - Math.pow(1 - rawP, 3);
+      const cxChip = pt.x + (pt.tx - pt.x) * ease;
+      const cyChip = pt.y + (pt.ty - pt.y) * ease - Math.sin(rawP * Math.PI) * 14;
+      ctx.beginPath(); ctx.arc(cxChip, cyChip, 5, 0, Math.PI * 2);
       ctx.fillStyle = pt.color; ctx.fill(); ctx.strokeStyle = '#fffcf5'; ctx.lineWidth = 1; ctx.stroke();
     }
 
@@ -3546,7 +3823,7 @@
   function startSoloGame() {
     netMode = 'solo'; localId = 'local'; lastMatchOverShownHand = -1;
     $('idleOverlay').style.display = 'none';
-    $('roomHallOverlay').classList.remove('open');
+    closeRoomHall();
     updateModeBadge();
     engine.setupSolo(settings.nickname, settings.botCount, settings.startStack, settings.sb, settings.totalRounds, settings.blindMode, settings.anteMode);
   }
@@ -3566,9 +3843,13 @@
 
   // Topbar Buttons
   $('btnLobby').addEventListener('click', () => {
-    if (netMode === 'host' && hostRoomCode) { $('roomHallOverlay').classList.add('open'); renderRoomHall(); return; }
+    if ((netMode === 'host' && hostRoomCode) || (netMode === 'guest' && guestRoomCode && isGuestConnected())) {
+      openRoomHall();
+      return;
+    }
     openModal('modalLobby');
   });
+  $('btnReopenHallCta').addEventListener('click', () => openRoomHall());
   $('btnSettings').addEventListener('click', () => {
     $('setSB').value = String(settings.sb); $('setStack').value = String(settings.startStack);
     $('setTotalRounds').value = String(settings.totalRounds); $('setBlindMode').value = settings.blindMode;
@@ -3629,22 +3910,45 @@
     renderRoomHall();
   });
   $('btnHallResume').addEventListener('click', () => {
-    $('roomHallOverlay').classList.remove('open');
+    closeRoomHall();
+  });
+  $('btnHallSwitchNode').addEventListener('click', () => {
+    const sel = $('selectRelayNode');
+    if (sel) {
+      sel.value = sel.value.includes('emqx') ? 'wss://broker.hivemq.com:8884/mqtt' : 'wss://broker.emqx.io:8084/mqtt';
+    }
+    if (netMode === 'host' && hostRoomCode) {
+      hostFailoverTried = false;
+      connectHostMqtt();
+      showToast('正在切换联机节点并重连…');
+    } else if (netMode === 'guest' && guestRoomCode) {
+      guestJoinShortRoom(guestRoomCode);
+      showToast('正在切换联机节点并重连…');
+    }
   });
   $('btnHallStart').addEventListener('click', () => {
     const connected = [...peers.entries()].filter(([, p]) => isPeerOpen(p));
-    if (connected.length === 0) { showToast('至少需要 1 名好友加入房间才能开始联机'); return; }
+    if (connected.length === 0) { showToast('还没有好友入座，可把房间码发给好友，或点「加AI凑桌开局」先玩！', 3200); return; }
     lastMatchOverShownHand = -1;
-    $('roomHallOverlay').classList.remove('open');
+    closeRoomHall();
     const guests = connected.map(([id, p]) => ({ id, name: p.name || '玩家', avatar: p.avatar || '🐱' }));
-    engine.setupMultiplayer(settings.nickname, guests, settings.startStack, settings.sb, settings.totalRounds, settings.blindMode, settings.anteMode);
+    engine.setupMultiplayer(settings.nickname, guests, settings.startStack, settings.sb, settings.totalRounds, settings.blindMode, settings.anteMode, false);
+    broadcastRoomMeta();
+    updateModeBadge();
+  });
+  $('btnHallStartWithBots').addEventListener('click', () => {
+    const connected = [...peers.entries()].filter(([, p]) => isPeerOpen(p));
+    lastMatchOverShownHand = -1;
+    closeRoomHall();
+    const guests = connected.map(([id, p]) => ({ id, name: p.name || '玩家', avatar: p.avatar || '🐱' }));
+    engine.setupMultiplayer(settings.nickname, guests, settings.startStack, settings.sb, settings.totalRounds, settings.blindMode, settings.anteMode, true);
     broadcastRoomMeta();
     updateModeBadge();
   });
 
   // Lobby Modal Controls
   $('btnHostStart').addEventListener('click', () => hostCreateShortRoom());
-  $('btnOpenHallNow').addEventListener('click', () => { closeModal('modalLobby'); $('roomHallOverlay').classList.add('open'); renderRoomHall(); });
+  $('btnOpenHallNow').addEventListener('click', () => { closeModal('modalLobby'); openRoomHall(); });
   $('btnJoinRoom').addEventListener('click', () => guestJoinShortRoom($('inputJoinCode').value));
   $('btnCreateOffer').addEventListener('click', () => hostCreateOffer());
   $('btnCopyManualA').addEventListener('click', () => copyText($('txtManualCodeA').value));
@@ -3706,8 +4010,7 @@
   });
   $('btnBackToHallFromEnd').addEventListener('click', () => {
     closeModal('modalMatchOver');
-    $('roomHallOverlay').classList.add('open');
-    renderRoomHall();
+    openRoomHall();
   });
 
   $('raiseSlider').addEventListener('input', (e) => { $('raiseVal').textContent = e.target.value; });
